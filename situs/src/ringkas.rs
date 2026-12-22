@@ -162,7 +162,7 @@ pub fn Ringkas(kd: Kd) -> impl IntoView {
             if lewat > 0 { format!("{lewat} {} tidak masuk peringkat karena pecah wilayah atau datanya kosong. ", jenis()) } else { String::new() })) });
     let akhir = move || data.with(|d| d.as_ref().map_or("", |d| d.i.s.waktu[d.t1].as_str()));
 
-    view! { <div class="ringkas"><div class="kiri-ringkas">{kini}{jarak}</div>
+    view! { <div class="ringkas" class:muat=move || kd.isi.get().is_none()><div class="kiri-ringkas">{kini}{jarak}</div>
         <section class="sebaran"><h2>"Sebaran per pulau, "{akhir}{move || data.with(|d| d.as_ref().and_then(|d| d.kat)).map(|n| format!(" · {n}"))}</h2>{legenda}
             <div class="bidang"><div class="nama-pulau">{move || baris_pulau.get().into_iter().enumerate().map(|(n, m)| view! { <span style:top=format!("{:.2}%", (n as f64 + 0.5) / 7.0 * 100.0)>{PULAU[n]}
                     <small>{m.map_or("belum ada data".into(), |m| format!("median {}", angka(m, data.with(|d| d.as_ref().map_or(0, |d| d.i.s.dec)))))}</small></span> }).collect_view()}</div>
