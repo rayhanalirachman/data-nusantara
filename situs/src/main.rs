@@ -70,14 +70,10 @@ pub fn Kaca(#[prop(default = 20)] ukuran: u8) -> impl IntoView {
     view! { <svg class="kaca" aria-hidden="true" width=ukuran height=ukuran viewBox="0 0 26 26" fill="none"><circle cx="11" cy="11" r="8"/><path d="M17 17l6 6"/></svg> }
 }
 
-/// Tokoh tiap tujuan: bentuk warna dengan kaki dan muka.
+/// Tokoh tiap tujuan; gambarnya dibuat tokoh_web.py.
 #[component]
 pub fn Tokoh(t: &'static Tujuan) -> impl IntoView {
-    view! { <svg class="tokoh" aria-hidden="true" viewBox="0 0 100 112" fill="none">
-        <path d="M38 80v22q0 4-5 4M62 80v22q0 4 5 4" stroke="#232122" stroke-width="6"/>
-        <path d=t.d.as_str() fill=t.w.as_str() stroke=t.w.as_str() stroke-width="3" stroke-linejoin="round"/>
-        <path d=t.d2.as_str() fill="#FFFFFF" fill-opacity=".8"/>
-        <g transform=t.t.as_str() stroke=t.muka.as_str() stroke-width="4.5"><path d="M34 47q4-6 8 0M58 47q4-6 8 0M43 54q7 9 14 0"/></g></svg> }
+    view! { <svg class="tokoh" aria-hidden="true" viewBox="0 0 100 112" fill="none" inner_html=t.gambar.as_str()></svg> }
 }
 
 /// Kotak pencarian indikator dengan saran; dipakai di halaman depan dan halaman data.

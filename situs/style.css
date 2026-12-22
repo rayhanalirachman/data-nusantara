@@ -47,19 +47,26 @@ input[type=range]{accent-color:#232122}
 @keyframes cari{25%{transform:translate(16px,-10px)}50%{transform:translate(26px,6px)}75%{transform:translate(8px,14px)}} @keyframes tumbuh{50%{transform:scaleY(1.07)}} @keyframes kibar{50%{transform:skewY(7deg) scaleX(.95)}} @keyframes ayunan{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(11deg)}} @keyframes potong{50%{transform:translate(-9px,-9px)}} @keyframes dorong{50%{transform:translateY(-7px)}} @keyframes koin{0%,60%,100%{transform:none}70%{transform:translateY(-16px) scaleX(.1)}80%{transform:translateY(-16px)}90%{transform:scaleX(.1)}}
 @keyframes kedip{50%{opacity:0}}
 
-.tokoh{display:block;height:100%;stroke-linecap:round;transition:transform .2s}
+/* tokoh tujuan: --j menggeser waktu antartokoh, --w antarbagian */
+.tokoh :is(.joget,.detak,.mata,.lambai,.uap,.tetes,.lampu,.apung,.tulis,.koin,.ayunan,.potong,.dorong,.kibas,.kepak,.pasang,.naik){animation-delay:calc(var(--j,0s) - var(--w,0s))}
+.joget{transform-origin:50px 90px;animation:joget 3s ease-in-out infinite} .tokoh .detak{transform-origin:50px 60px} .tokoh .apung{animation-name:apung-kecil;animation-duration:4s} .tokoh .dorong{animation-name:apung-kecil} .tokoh .potong{animation-name:potong-kecil}
+.uap{opacity:0;animation:uap 3.6s ease-out infinite} .tetes{opacity:0;animation:tetes 2.6s ease-in infinite} .putar{animation:putar 16s linear infinite} .kibas{animation:kibas 1s ease-in-out infinite} .kepak{animation:kepak .5s ease-in-out infinite} .pasang{animation:pasang 3.6s ease-in-out infinite} .judul-data .tokoh *{animation:none!important}
+@keyframes joget{0%,100%{transform:rotate(-3deg)}25%,75%{transform:translateY(-3px)}50%{transform:rotate(3deg)}} @keyframes apung-kecil{50%{transform:translateY(-4px)}} @keyframes potong-kecil{50%{transform:translate(5px,-5px)}} @keyframes uap{0%{transform:translateY(8px) scale(.9);opacity:0}30%{opacity:.9}100%{transform:translateY(-14px);opacity:0}} @keyframes tetes{0%{transform:translateY(-6px);opacity:0}25%,65%{opacity:1}100%{transform:translateY(20px);opacity:0}}
+@keyframes putar{to{transform:rotate(360deg)}} @keyframes kibas{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.72)}} @keyframes kepak{50%{transform:scaleX(.45)}} @keyframes pasang{0%,20%,100%{transform:none}50%,70%{transform:translate(-16px,12px)}}
+
+.tokoh{display:block;height:100%;overflow:visible;stroke-linecap:round;transition:transform .2s}
 .judul-blok{flex:none;padding:18px 40px} .judul-blok p{margin-top:3px;color:#5F5652}
 .isi-katalog{flex:1;min-height:0;display:flex;padding:0 40px 24px} .judul-blok+.isi-katalog{padding-top:0} .atas+.isi-katalog{padding-top:18px}
 .kotak-tujuan{flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:12px}
 .petak{position:relative;min-width:0;min-height:0;padding:14px 16px;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s} .petak:hover,.ind:hover,.bulat:hover{box-shadow:0 0 0 2px #232122} .petak:hover .tokoh{transform:translateY(-8px) rotate(-3deg)}
-.petak .nomor{font-size:30px;line-height:32px;font-weight:600;letter-spacing:-.03em} .petak .nama{margin-top:3px;font-size:18px;line-height:21px;font-weight:500;letter-spacing:-.015em} .petak .jumlah{max-width:60%;margin-top:auto;color:#4F4743;font-size:15px} .petak .tokoh{position:absolute;right:8px;bottom:-8px;height:54%}
+.petak .nomor{font-size:30px;line-height:32px;font-weight:600;letter-spacing:-.03em} .petak .nama{margin-top:3px;font-size:18px;line-height:21px;font-weight:500;letter-spacing:-.015em} .petak .jumlah{max-width:52%;margin-top:auto;color:#4F4743;font-size:15px} .petak .tokoh{position:absolute;right:12px;bottom:3px;height:54%}
 .panel{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:20px;padding:24px 28px;border-radius:32px;overflow:hidden}
 .kepala{flex:none;display:flex;align-items:center;gap:18px} .kepala .teks{flex:1;min-width:0} .kepala p{margin-top:3px;color:#4F4743}
 .bulat{flex:none;width:46px;height:46px;display:grid;place-items:center;border-radius:23px;background:#fff;stroke:#232122;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .daftar-ind{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(44px,56px);align-content:start;gap:7px 9px;padding:3px;margin:-3px;overflow-y:auto}
 .ind{position:relative;z-index:1;display:flex;align-items:center;gap:10px;min-width:0;padding:0 14px 0 16px;border-radius:16px;background:#fff;line-height:19px;font-weight:500;transition:box-shadow .15s} .ind .nama{flex:1;min-width:0} .ind .tingkat{flex:none;color:#5F5652;font-size:14px;font-weight:400}
 .no{flex:none;min-width:26px;padding:0 5px;border-radius:8px;font-size:14px;line-height:24px;font-weight:600;text-align:center}
-.besar-tokoh{position:absolute;right:48px;bottom:-12px;height:36%;pointer-events:none} .belum{font-size:19px}
+.besar-tokoh{position:absolute;right:64px;bottom:6px;height:36%;pointer-events:none} .belum{font-size:19px}
 .kosong{flex:1;padding:60px 0;text-align:center} .kosong p{margin-bottom:14px;font-size:19px}
 
 .judul-data{flex:none;display:flex;align-items:center;gap:18px;padding:14px 40px 16px} .judul-data>.tokoh{flex:none;height:74px} .judul-data .teks{flex:1;min-width:240px} .judul-data p{margin-top:3px;color:#5F5652}
@@ -106,13 +113,15 @@ footer{flex:none;height:52px;display:flex;align-items:center;justify-content:spa
 
 @media (max-width:1400px){.petak .nama{font-size:17px;line-height:19px}.petak .tokoh{height:48%}.ind{font-size:15px;line-height:17px;border-radius:13px}}
 @media (max-width:1400px) and (min-width:900px){.cari-wilayah{flex:0 0 125px;padding:0 14px}.alat>select{width:170px}}
+@media (max-width:1240px){.petak .tokoh{right:9px;height:35%}}
+@media (max-width:899px){.petak .tokoh{height:42%}}
 @media (max-width:1240px) and (min-width:900px){.waktu-tabel{position:static;padding-bottom:4px}}
 @media (max-width:1200px) and (min-width:900px){.seg .jumlah{display:none} .bawah{flex-wrap:wrap;gap:0 22px} .bawah .sumber{flex:1 1 100%;max-width:none;padding-bottom:6px}}
 @media (max-width:899px){
 .halaman{height:auto;overflow:visible} .atas,.judul-data,.saringan,.judul-blok,.isi,.isi-katalog{padding-left:16px;padding-right:16px} .atas,.judul-data,.alat,.bawah{flex-wrap:wrap} .atas .kolomcari{order:3;flex:1 1 100%} h1{font-size:30px;line-height:34px} .kosongkan,.judul-data>.tokoh,.seg .jumlah{display:none} .grup.besar .seg,.mode .seg{padding:0 12px}
 .depan main{width:calc(100% - 40px);transform:translateY(-12vh)} .depan h1{font-size:min(72px,12.4vw);line-height:1.1} .hias{top:auto;bottom:0;width:50vw;height:46vh} .besar .box{height:64px;padding:0 20px;font-size:19px} .contoh{left:62px} .besar .hasil{top:72px}
 .asal{grid-template-columns:minmax(0,1fr);grid-template-rows:none;padding:0 16px 24px}
-.kotak-tujuan{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:170px} .daftar-ind{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(48px,auto);overflow:visible} .panel{padding:20px 14px} .kepala{flex-wrap:wrap} .kepala .teks{order:5;flex:1 1 100%} .besar-tokoh{position:static;height:150px;align-self:center;margin-bottom:-34px}
+.kotak-tujuan{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:170px} .daftar-ind{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(48px,auto);overflow:visible} .panel{padding:20px 14px} .kepala{flex-wrap:wrap} .kepala .teks{order:5;flex:1 1 100%} .besar-tokoh{position:static;height:150px;align-self:center;margin-bottom:-10px}
 .kartu{padding:14px 16px 6px} .saringan{flex-direction:column;align-items:stretch} .saringan select{flex:1;width:0} .rincian{flex-wrap:wrap} .rincian .grup{flex-wrap:wrap} .angka-besar{font-size:40px;line-height:44px} .grup{overflow-x:auto;max-width:100%}
 .peta{flex:none;margin:0 -16px} .gambar,.gambar.zoom{position:static;display:block;width:calc(100% - 32px);height:210px;margin:0 16px} .gambar.zoom{height:320px} .rec{position:static;max-height:none;width:auto;margin:8px 16px} .legenda{flex-wrap:wrap} .geser-waktu{flex:1 1 100%}
 .kolom{flex-direction:column} .samping{width:100%;margin:0} .daftar{flex:none;height:230px} .kolom .kanan{flex:none} .grafik{min-height:420px;overflow-x:auto} .waktu-tabel{position:static;height:auto;padding-bottom:8px} .waktu-tabel select{flex:1;padding:0 26px 0 12px;background-position:right 9px center} .alat:not(.nasional) .lentur{display:none} .alat>select,.cari-wilayah{flex:1 1 40%} .grid{flex:none;height:490px} footer{height:auto;padding:8px 0;flex-wrap:wrap}}

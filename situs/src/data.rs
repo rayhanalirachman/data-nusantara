@@ -23,7 +23,7 @@ type Rentang = BTreeMap<Tingkat, (usize, usize)>;
 #[derive(Deserialize)]
 pub struct Katalog { pub wilayah: BTreeMap<u16, String>, pub pecah: Vec<(u16, u16)>, pub tujuan: Vec<Tujuan>, pub indikator: Vec<Indikator> }
 #[derive(Deserialize)]
-pub struct Tujuan { pub no: String, pub nama: String, pub tanya: String, pub w: String, pub muda: String, pub teks: String, pub muka: String, pub d: String, pub d2: String, pub t: String, pub isi: Vec<usize> }
+pub struct Tujuan { pub no: String, pub nama: String, pub tanya: String, pub w: String, pub muda: String, pub teks: String, pub gambar: String, pub isi: Vec<usize> }
 #[derive(Deserialize)]
 pub struct Indikator { pub kode: String, pub nama: String, pub ket: String, pub catatan: String, pub set: Vec<Seri> }
 #[derive(Deserialize)]
