@@ -1,13 +1,18 @@
 //! Tab Overview: posisi terakhir tiap wilayah per pulau, dan siapa yang paling banyak berubah.
 use crate::{data::*, indikator::{tombol, Isi, Kd, Sumber}, ukur};
 use leptos::{ev, html::Div, prelude::*};
-use std::collections::BTreeMap;
+use std::{cmp::Ordering, collections::BTreeMap};
 use wasm_bindgen::JsCast;
 
 const PULAU: [&str; 7] = ["Sumatera", "Jawa", "Bali, Nusra", "Kalimantan", "Sulawesi", "Maluku", "Papua"];
 const BAIK: &str = "#00794F";
 const BURUK: &str = "#F74F04";
 const PUDAR: &str = "#E0D3CB";
+const NETRAL: &str = "#1B87D6";
+const SAMA: &str = "#6A605C";
+
+/// Lebar kolom nama pulau di kiri titik-titik (lihat .nama-pulau), boleh ditimpa tulisan yang panjang.
+const NAMA_PULAU: f64 = 108.0;
 
 fn pulau(w: u16) -> usize { match w / 1000 { 0..=2 => 0, 3 => 1, n => n as usize - 3 } }
 
@@ -32,7 +37,7 @@ pub fn dasar(kd: Kd) -> Option<Dasar> {
     let (lo, hi) = i.rentang(t);
     let t1 = waktu_utama(v, t, (lo, hi));
     let opsi = pilihan_awal(&i.s.waktu, v, t, lo, t1);
-    let tahun = |x: usize| i.s.waktu[x][i.s.waktu[x].len() - 4..].parse::<u16>().unwrap_or(0);
+    let tahun = |x: usize| tahun(&i.s.waktu[x]);
     // bawaannya enam tahun ke belakang
     let t0 = kd.awal.get().filter(|x| opsi.contains(x)).or_else(|| opsi.iter().copied().find(|x| tahun(*x) + 6 >= tahun(t1))).or(opsi.last().copied());
     let a = i.s.acuan.as_ref().filter(|_| kat.is_none() && !v.contains_key(&NAS));
@@ -43,17 +48,19 @@ pub fn dasar(kd: Kd) -> Option<Dasar> {
 struct Baris { w: u16, no: usize, a: Option<f64>, b: f64, g: f64 }
 
 /// Peringkat perubahan `t0` ke `t1`, yang paling membaik dulu. Wilayah yang pecah di antaranya dilewati: sebelum dan sesudahnya bukan daerah yang sama.
-/// Tanpa `t0`, peringkat nilainya.
-fn peringkat_ubah(k: &Katalog, v: &Angka, wil: impl Iterator<Item = u16>, t0: Option<usize>, t1: usize, arah: i8) -> Vec<Baris> {
+/// Tanpa `t0`, peringkat nilainya. `s` = waktu dan banyaknya angka di belakang koma: yang tampil sama, peringkatnya sama.
+fn peringkat_ubah(k: &Katalog, v: &Angka, wil: impl Iterator<Item = u16>, t0: Option<usize>, t1: usize, arah: i8, s: (&[String], usize)) -> Vec<Baris> {
     let m = if arah < 0 { -1.0 } else { 1.0 };
     let mut r: Vec<Baris> = wil.filter_map(|w| { let b = nilai(v, w, t1)?;
         let Some(t0) = t0 else { return Some(Baris { w, no: 0, a: None, b, g: b }) };
         let a = nilai(v, w, t0)?;
-        k.pecah(v, w).is_none_or(|p| p <= t0 || p > t1).then_some(Baris { w, no: 0, a: Some(a), b, g: b - a }) }).collect();
+        k.pecah(v, w, s.0).is_none_or(|p| p <= t0 || p > t1).then_some(Baris { w, no: 0, a: Some(a), b, g: bulat(b - a, s.1) }) }).collect();
     r.sort_by(|x, y| (y.g * m).total_cmp(&(x.g * m)));
     for n in 0..r.len() { r[n].no = if n > 0 && r[n].g == r[n - 1].g { r[n - 1].no } else { n + 1 }; }
     r
 }
+
+fn bulat(v: f64, dec: usize) -> f64 { let p = 10f64.powi(dec as i32); (v * p).round() / p }
 
 fn median(a: &mut [f64]) -> Option<f64> {
     a.sort_by(f64::total_cmp);
@@ -79,7 +86,7 @@ pub fn Ringkas(kd: Kd) -> impl IntoView {
     let data = Memo::new_with_compare(move |_| dasar(kd), |_, _| true);
     // semua wilayah yang punya nilai terakhir, dan yang bisa dibandingkan dengan waktu awal
     let titik = Memo::new(move |_| data.with(|d| d.as_ref().map_or(vec![], |d| k.tingkat(kd.tingkat.get()).filter_map(|w| Some((w, nilai(d.v, w, d.t1)?))).collect::<Vec<_>>())));
-    let urut = Memo::new(move |_| data.with(|d| d.as_ref().map_or(vec![], |d| peringkat_ubah(k, d.v, k.tingkat(kd.tingkat.get()), d.t0, d.t1, arah))));
+    let urut = Memo::new(move |_| data.with(|d| d.as_ref().map_or(vec![], |d| peringkat_ubah(k, d.v, k.tingkat(kd.tingkat.get()), d.t0, d.t1, arah, (&d.i.s.waktu, d.i.s.dec)))));
     let masuk = move |w: u16| kd.prov.get().is_none_or(|p| w / 100 * 100 == p);
     let fokus = Memo::new(move |_| { let sah = |w: Option<u16>| w.filter(|w| masuk(*w) && titik.with(|t| t.iter().any(|x| x.0 == *w)));
         sah(hov.get()).or(sah(klik.get())).or_else(|| urut.with(|u| u.iter().map(|x| x.w).find(|w| masuk(*w)))).or_else(|| titik.with(|t| t.iter().map(|x| x.0).find(|w| masuk(*w)))) });
@@ -93,9 +100,14 @@ pub fn Ringkas(kd: Kd) -> impl IntoView {
     let y = move |w: u16| (pulau(w) as f64 + 0.5) / 7.0 * 100.0 + if Tingkat::dari(w) == Tingkat::Kab { ((w as u32 * 37 % 23) as f64 / 22.0 - 0.5) * 8.5 } else { 0.0 };
     // angka Indonesia jadi patokan hanya kalau rata-rata, bukan jumlah semua wilayah
     let nas = Memo::new(move |_| data.with(|d| { let d = d.as_ref()?; let n = d.nas?.get(d.t1).copied().flatten()?; (n <= skala.get().1).then_some(n) }));
-    let warna = move |b: f64| match (nas.get(), arah) { (None, _) => BAIK, (Some(n), 0) => if b >= n { "#1B87D6" } else { "#C98A00" }, (Some(n), a) => if (b >= n) == (a > 0) { BAIK } else { BURUK } };
-    let legenda = move || { let n = nas.get()?; let (a, b) = titik.with(|t| t.iter().filter(|x| masuk(x.0)).fold((0, 0), |(a, b), x| if x.1 >= n { (a + 1, b) } else { (a, b + 1) }));
-        Some(view! { <div class="patokan"><span><i style:background=warna(n)></i>"Di atas Indonesia "<b>{a}</b></span><span><i style:background=warna(f64::MIN)></i>"Di bawah Indonesia "<b>{b}</b></span></div> }) };
+    // di atas, sama, atau di bawah angka Indonesia, menurut angka yang tampil
+    let banding = move |b: f64, n: f64| { let dec = data.with(|d| d.as_ref().map_or(0, |d| d.i.s.dec)); bulat(b, dec).total_cmp(&bulat(n, dec)) };
+    let sisi = move |o: Ordering| match (o, arah) { (Ordering::Equal, _) => SAMA, (o, 0) => if o.is_gt() { NETRAL } else { "#C98A00" }, (o, a) => if o.is_gt() == (a > 0) { BAIK } else { BURUK } };
+    let warna = move |b: f64| nas.get().map_or(NETRAL, |n| sisi(banding(b, n)));
+    let legenda = move || { let n = nas.get()?; let mut c = [0; 3];
+        titik.with(|t| for x in t.iter().filter(|x| masuk(x.0)) { c[(banding(x.1, n) as i8 + 1) as usize] += 1; });
+        Some(view! { <div class="patokan"><span><i style:background=sisi(Ordering::Greater)></i>"Di atas Indonesia "<b>{c[2]}</b></span><span><i style:background=sisi(Ordering::Less)></i>"Di bawah Indonesia "<b>{c[0]}</b></span>
+            {(c[1] > 0).then(|| view! { <span><i style:background=SAMA></i>"Sama "<b>{c[1]}</b></span> })}</div> }) };
     let awan = move || { let mut g: BTreeMap<&str, String> = BTreeMap::new();
         titik.with(|t| for (w, v) in t { g.entry(if masuk(*w) { warna(*v) } else { PUDAR }).or_default().push_str(&format!("M{:.2} {:.2}h0", x(*v), y(*w))); });
         let tebal = if kd.tingkat.get() == Tingkat::Kab { "7" } else { "12" };
@@ -115,9 +127,13 @@ pub fn Ringkas(kd: Kd) -> impl IntoView {
         titik.with(|t| t.iter().filter(|p| masuk(p.0)).map(|(w, v)| (*w, (x(*v) / 100.0 * r.width() - mx).powi(2) + (y(*w) / 100.0 * r.height() - my).powi(2))).filter(|p| p.1 < 324.0).min_by(|a, b| a.1.total_cmp(&b.1)).map(|p| p.0)) };
     let gerak = move |e: ev::MouseEvent| { let w = dekat(&e); if hov.get_untracked() != w { hov.set(w); } };
     let sorot = move || { let w = fokus.get()?; let v = titik.with(|t| t.iter().find(|x| x.0 == w).map(|x| x.1))?; let dec = data.with(|d| d.as_ref().map(|d| d.i.s.dec))?;
-        let (px, py) = (x(v), y(w)); let kiri = px > 50.0;
+        let (px, py) = (x(v), y(w)); let teks = format!("{} {}", k.nama(w), angka(v, dec));
+        // tulisannya di samping titik; kalau tidak muat, digeser ke atas titik supaya tetap di dalam layar
+        let (layar, l) = (besar.get().0, teks.chars().count() as f64 * 8.0 + 16.0); let p = px / 100.0 * layar;
+        let mau = if px > 50.0 { p - 12.0 - l } else { p + 12.0 }; let geser = mau.min(layar - l).max(-NAMA_PULAU);
+        let (kiri, letak) = match (geser == mau, px > 50.0) { (true, true) => (p - 12.0, "translate(-100%,-50%)"), (true, _) => (geser, "translateY(-50%)"), _ => (geser, "translateY(calc(-50% - 22px))") };
         Some(view! { <i class="bulatan" style:left=format!("{px:.2}%") style:top=format!("{py:.2}%") style:background=warna(v)></i>
-            <span class="sebut" class:kiri=kiri style:left=format!("{px:.2}%") style:top=format!("{py:.2}%")>{k.nama(w)}" "{angka(v, dec)}</span> }) };
+            <span class="sebut" style:left=format!("{kiri:.0}px") style:top=format!("{py:.2}%") style:transform=letak>{teks}</span> }) };
     let kisi = move || sumbu.get().1.into_iter().map(|v| format!("M{:.2} 0V100", x(v))).collect::<String>();
     let garis_nasional = move || nas.get().map(|n| format!("M{:.2} 0V100", x(n)));
     let garis_median = move || baris_pulau.get().into_iter().enumerate().filter_map(|(n, m)| { let c = (n as f64 + 0.5) / 7.0 * 100.0; m.map(|m| format!("M{:.2} {:.2}V{:.2}", x(m), c - 5.5, c + 5.5)) }).collect::<String>();
@@ -130,7 +146,8 @@ pub fn Ringkas(kd: Kd) -> impl IntoView {
         let (lo, hi) = isi.iter().fold((f64::MAX, f64::MIN), |(l, h), x| (l.min(x.1), h.max(x.1)));
         let p = |(t, v): (usize, f64)| format!("{:.1} {:.1}", (t - isi[0].0) as f64 / (d.t1 - isi[0].0).max(1) as f64 * 100.0, if hi > lo { (hi - v) / (hi - lo) * 40.0 } else { 20.0 });
         let teks = angka(v, s.dec);
-        let ukuran = match teks.chars().count() { 0..=7 => "50px", 8..=10 => "38px", 11..=13 => "29px", _ => "24px" };
+        let ukuran = match teks.chars().count() { 0..=7 => 50, 8..=10 => 38, 11..=13 => 29, _ => 24 };
+        let ukuran = format!("min({ukuran}px, {}cqw)", 170 / teks.chars().count().max(1));
         let sejak = isi.first().filter(|x| x.0 < d.t1).map(|(t, a)| { let b = v - a; let n = angka(b.abs(), s.dec);
             if angka(b, s.dec) == angka(0.0, s.dec) { format!("Tetap sejak {}", s.waktu[*t]) } else { format!("{} {n} sejak {}", if b < 0.0 { "Turun" } else { "Naik" }, s.waktu[*t]) } });
         Some(view! { <section class="kini"><h2>{nama}", "{s.waktu[d.t1].as_str()}</h2><p class="nilai" style:font-size=ukuran>{teks}</p><p>{sejak}</p>
@@ -154,7 +171,7 @@ pub fn Ringkas(kd: Kd) -> impl IntoView {
             let ubah = b.a.map(|a| format!("{}{} → {}", if induk.is_empty() { "" } else { " · " }, angka(a, s.dec), angka(b.b, s.dec)));
             view! { <button type="button" aria-pressed=move || (klik.get().filter(|w| masuk(*w)).or_else(|| urut.with(|u| u.iter().map(|x| x.w).find(|w| masuk(*w)))) == Some(w)).to_string() on:click=move |_| klik.set(Some(w))>
                 <small>{b.no}</small><span>{k.nama(w)}<small class="dari"><span>{induk}</span><span>{ubah}</span></small></span><b>{if b.a.is_some() { beda(b.g, s.dec) } else { angka(b.b, s.dec) }}</b></button> } }).collect_view().into_any()) });
-    let nama_urut = move || match (data.with(|d| d.as_ref().is_some_and(|d| d.t0.is_some())), arah) { (false, a) if a < 0 => ["Terendah", "Tertinggi"], (false, _) => ["Tertinggi", "Terendah"], (_, 0) => ["Paling naik", "Paling turun"], _ => ["Tercepat", "Terpelan"] };
+    let nama_urut = move || match (data.with(|d| d.as_ref().is_some_and(|d| d.t0.is_some())), arah) { (false, a) if a < 0 => ["Terendah", "Tertinggi"], (false, _) => ["Tertinggi", "Terendah"], (_, a) if a < 0 => ["Paling turun", "Paling naik"], _ => ["Paling naik", "Paling turun"] };
     let catatan = move || data.with(|d| { let d = d.as_ref()?; let lewat = titik.with(Vec::len) - urut.with(Vec::len);
         Some(format!("Tiap titik satu {}. {}{}{}", if kd.tingkat.get() == Tingkat::Kab { "kabupaten/kota" } else { "provinsi" },
             if nas.get().is_some() { format!("Garis putus = angka Indonesia, bukan rata-rata titiknya{}. ", d.acuan.map_or(String::new(), |t| format!(" (tabel {t})"))) } else { String::new() },
@@ -183,12 +200,14 @@ mod uji {
     fn peringkat_dan_pecah() {
         let k: Katalog = serde_json::from_str(&std::fs::read_to_string("data/katalog.json").unwrap()).unwrap();
         let v: Angka = [(1100, [Some(5.0), Some(3.0)]), (1200, [Some(5.0), Some(6.0)]), (1300, [Some(4.0), Some(5.0)]), (9400, [Some(9.0), Some(1.0)]), (9500, [None, Some(2.0)])].into_iter().map(|(w, a)| (w, a.to_vec())).collect();
-        let r = |arah, t0| peringkat_ubah(&k, &v, v.keys().copied(), t0, 1, arah).into_iter().map(|b| (b.w, b.no)).collect::<Vec<_>>();
+        let w = ["2020", "2024"].map(String::from);
+        let r = |arah, t0| peringkat_ubah(&k, &v, v.keys().copied(), t0, 1, arah, (&w, 0)).into_iter().map(|b| (b.w, b.no)).collect::<Vec<_>>();
         // 9400 pecah jadi 9500, dan 9500 belum ada di awal: dua-duanya tidak dibandingkan
         assert_eq!(r(1, Some(0)), [(1200, 1), (1300, 1), (1100, 3)]);
         assert_eq!(r(-1, Some(0)), [(1100, 1), (1200, 2), (1300, 2)]);
         assert_eq!(r(1, None)[0], (1200, 1));
         assert_eq!(r(1, None).len(), 5);
+        assert_eq!((bulat(-4.7349, 2), bulat(8.0700001, 2)), (-4.73, 8.07));
         assert_eq!(median(&mut [3.0, 1.0, 2.0, 10.0]), Some(2.5));
         assert_eq!([1100, 2171, 3100, 5100, 6100, 7100, 8100, 9100].map(pulau), [0, 0, 1, 2, 3, 4, 5, 6]);
         let w = ["Feb 2024", "Agu 2024", "Feb 2025", "Agu 2025"].map(String::from);

@@ -14,6 +14,8 @@ impl Isi {
     }
     /// Angka utama: total, atau kategori yang dipilih kalau memang tidak ada totalnya.
     pub fn utama(&self, kat: usize) -> &'static Angka { self.total.or_else(|| self.kat.and_then(|k| k.get(kat).or(k.first()))).expect("pilihan data tanpa angka") }
+    /// Waktu terakhir yang cukup lengkap. Rincian bisa berhenti lebih dulu daripada totalnya.
+    pub fn akhir(&self, t: Tingkat) -> usize { waktu_utama(self.lapis(t).first().map_or_else(|| self.utama(0), |l| l.v), t, self.rentang(t)) }
     /// Kategori yang ada angkanya di tingkat ini.
     pub fn lapis(&self, t: Tingkat) -> Vec<Lapis> {
         let (Some(d), Some(k)) = (self.d, self.kat) else { return vec![] };
@@ -72,6 +74,7 @@ pub fn HalamanData(k: &'static Katalog, ind: usize, tingkat: Option<Tingkat>, ta
         let kini = kunci.get();
         if lama.is_some_and(|l| l != kini) { kd.kat.set(0); }
         if lama.is_some_and(|l| l.0 != kini.0) { kd.waktu.set(None); kd.awal.set(None); }
+        if lama.is_some_and(|l| l != kini) { kd.isi.set(None); } // angka lama jangan tampil di bawah judul pilihan baru
         galat.set(None);
         leptos::task::spawn_local(async move {
             let s = &ind.set[kini.0];

@@ -10,6 +10,7 @@ import base64, json, os, re, shutil
 from collections import defaultdict
 import duckdb
 from keterangan_web import KET, CATATAN, SATUAN, LABEL, ARAH, ACUAN
+from pemekaran_web import pemekaran
 from tokoh_web import gambar
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,6 +22,9 @@ GABUNG = [("ipm", {"2205", "2271"}), ("ipm", {"413", "462"}), ("rata_lama_sekola
           ("umur_harapan_hidup", {"414", "455"}), ("pengeluaran_per_kapita", {"416", "461"}), ("demokrasi", {"2159", "2160"})]
 # isinya sama persis dengan tabel kab/kota yang juga memuat provinsi (dicek di cek_kembar)
 KEMBAR = {("ipm", 170): 168, ("ipm", 171): 169}
+# angka kab/kota dari buku KemenLH yang melarang memperbanyak tanpa izin: tidak ditampilkan sampai ada izinnya
+TANPA_IZIN = "Statistik Lingkungan Hidup Vol. I 2025"
+DESIMAL = {"gini": 3, "ikg": 3}  # indeks 0-1 yang bedanya baru kelihatan di angka ketiga
 JUMLAHKAN = {"imk_usaha", "imk_tenaga_kerja", "imk_nilai_tambah", "pekerja_sektor", "emisi_grk"}  # kategorinya habis dibagi, total = jumlah
 # indikator hitungan yang belum ada di tabel indikator: nama, tujuan, disisipkan setelah indikator ini
 BARU = {"pertumbuhan_ekonomi": ("Pertumbuhan ekonomi", [0, 8]), "padi_hasil": ("Hasil padi per hektar", [2]), "porsi_industri": ("Porsi industri pengolahan dalam PDB/PDRB", [9]),
@@ -71,6 +75,11 @@ def sumber(ss, hitung):
     var = sorted({s["var"] for s in ss if (s["var"] or "").isdigit() and "Pusat Statistik" in s["sumber"]}, key=int)
     if var:
         taut = [[v, f"https://www.bps.go.id/id/statistics-table/2/{base64.b64encode(f'{v}#2'.encode()).decode()}/data.html"] for v in var]
+    elif all(re.fullmatch(r"s\d+", s["var"] or "") for s in ss):  # tabel statis BPS
+        taut = [[s["var"][1:], f"https://www.bps.go.id/id/statistics-table/1/{base64.b64encode(f'{s['var'][1:]}#1'.encode()).decode()}/data.html"] for s in ss]
+        var = [t[0] for t in taut]
+    elif s0["metode"].startswith("Portal Statistik KemenLH") and "/publications/" in s0["url"]:
+        taut = [["halaman data", "https://statistik.kemenlh.go.id/dataset?type=statistic"]]
     elif s0["sumber"] == "Global Forest Watch":
         taut = [["halaman data", "https://glad.earthengine.app/view/global-forest-change"]]
     elif s0["metode"] == "SKI 2023":
@@ -126,8 +135,10 @@ def baca(db):
     q = db.execute("SELECT seri_id, wilayah, tahun, periode, daerah, jenis_kelamin, umur, kategori, nilai FROM nilai WHERE janggal IS NULL AND nilai IS NOT NULL ORDER BY rowid")
     for i, w, th, p, da, jk, um, ka, v in q.fetchall():
         s = seri[i]
-        if i in kembar:
+        if i in kembar or s["metode"].startswith(TANPA_IZIN):
             continue
+        if s["indikator"] == "penduduk" and w in ("9100", "9400"):
+            continue  # di tabelnya masih wilayah sebelum pemekaran; dijumlahkan dari kab/kotanya di bawah
         pisah = pisah_seri[i]
         frek = ("tahunan" if p == "TH" else "triwulanan" if p[0] == "T" else "bulanan") if pisah else ""
         if not pisah and p == "TH" and (i, w, th) in sub:
@@ -155,6 +166,9 @@ def baca(db):
         tambah = dim[1] == "Net Ekspor" and w == "9999" or s["indikator"] == "penduduk" and dim[0] == "umur"
         assert tambah or t not in sel, (s["indikator"], i, w, t, dim)
         sel[t] = sel.get(t, 0) + v if tambah else v
+    for sel in sets[("penduduk", "penduduk", "")]["sel"].values():
+        for p in ("91", "94"):
+            sel[p + "00"] = {t: sum(sel[w][t] for w in kab) for kab in [[w for w in sel if w[:2] == p]] for t in sel[kab[0]]}
     for ind, w, th, p, v, sat in db.execute("SELECT * FROM turunan ORDER BY indikator, wilayah, tahun, periode").fetchall():
         frek = "" if ind != "porsi_industri" else "tahunan" if p == "TH" else "triwulanan"
         S = sets.setdefault((ind, "hitung", frek), {"seri": set(), "sel": defaultdict(lambda: defaultdict(dict)), "sat": sat})
@@ -192,7 +206,7 @@ def main():
         ts = sorted({t for a in sel.values() for x in a.values() for t in x})
         idx = {t: n for n, t in enumerate(ts)}
         semua = [v for a in sel.values() for x in a.values() for v in x.values()]
-        dec = desimal([v for x in (total or next(iter(sel.values()))).values() for v in x.values()])
+        dec = DESIMAL.get(ind) or desimal([v for x in total.values() for v in x.values()] or semua)
         nid = f"{ind}-{len(per_ind[ind]) + 1}"
 
         def larik(a):
@@ -280,7 +294,7 @@ def main():
         (s,), o = [s for s in per_ind[i] if s["tabel"] == tabel], next(s for s in per_ind[i] if s["tabel"] == nas)
         assert s["satuan"] == o["satuan"], (i, s["satuan"], o["satuan"])
         v = dict(zip(o["waktu"], json.load(open(os.path.join(KELUAR, "s", o["id"] + ".json")))[0]["9999"]))
-        s["acuan"] = {"tabel": nas, "nilai": [v.get(w, v.get("Mar " + w)) for w in s["waktu"]]}  # tabel kemiskinan kab/kota: keadaan Maret
+        s["acuan"] = {"tabel": nas, "nilai": [v.get(w) or v.get(("Sep " if w in ("2012", "2013", "2014") else "Mar ") + w) for w in s["waktu"]]}  # kemiskinan kab/kota: 2012–2014 cocok dengan September, sejak 2015 dengan Maret
     assert set(ARAH) <= set(per_ind), set(ARAH) - set(per_ind)
 
     ind = [(k, n) for k, n in db.execute("SELECT kode, nama FROM indikator").fetchall()] + [(k, v[0]) for k, v in BARU.items()]
@@ -295,7 +309,9 @@ def main():
             kel[g].insert(0 if k == "pertumbuhan_ekonomi" else len(kel[g]), letak[k])
     for t in tuj:
         t["isi"] = kel[0 if t["no"] == "+" else int(t["no"])]
-    pecah = [[int(a), int(b)] for a, b in db.execute("SELECT induk, anak FROM pemekaran ORDER BY 1, 2").fetchall()] + [[9100, 9200], [9400, 9500]]
+    pecah = pemekaran(dict(db.execute("SELECT nama, kode FROM wilayah WHERE tingkat = 'kabkota'").fetchall()),
+                      dict(db.execute("SELECT wilayah, min(tahun) FROM data WHERE seri_id = (SELECT id FROM seri WHERE berkas = 'miskin_persen_kabkota') GROUP BY 1").fetchall()))
+    assert {tuple(map(int, r)) for r in db.execute("SELECT induk, anak FROM pemekaran").fetchall()} <= {(a, b) for a, b, _ in pecah}
     for n, g in enumerate(tuj):
         g["gambar"] = gambar(g, n)
         for x in ("muka", "d", "d2", "t"):

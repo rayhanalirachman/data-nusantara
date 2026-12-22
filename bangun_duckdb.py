@@ -11,6 +11,15 @@ from bangun_db import JANGGAL, NAMA
 JANGGAL = JANGGAL + [
     ("rls_kabkota", 3, "Rata-rata lama sekolah 75,8 tahun tidak mungkin", lambda r: float(r["nilai"]) > 25),
     ("ipm_komponen_kabkota", 2, "Umur harapan hidup lebih dari 80 tahun di tengah seri 60-an", lambda r: r["var_id"] == "3" and float(r["nilai"]) > 80),
+    # nol yang artinya "belum ada datanya"
+    ("pengeluaran_jenis_kelamin_kabkota", 142, "Pengeluaran per kapita 0 = belum ada datanya", lambda r: float(r["nilai"]) == 0),
+    ("rls_kabkota", 11, "Rata-rata lama sekolah 0 = belum ada datanya", lambda r: float(r["nilai"]) == 0),
+    ("gini_provinsi", 3, "Gini 0 = belum ada datanya", lambda r: float(r["nilai"]) == 0),
+    ("hotel_tpk_provinsi", 7, "Hunian hotel 0 di tengah seri = belum ada datanya", lambda r: r["var_id"] == "122" and (r["tahun"], r["periode"]) == ("2015", "Agustus") and float(r["nilai"]) == 0),
+    ("industri_mikro_kecil_provinsi", 48, "Provinsi baru Papua belum disurvei terpisah", lambda r: r["kode_wilayah"] in ("9200", "9500", "9600", "9700") and r["tahun"] in ("2022", "2023") and float(r["nilai"]) == 0),
+    *((f, None, "DKI Jakarta tidak punya daerah perdesaan", lambda r: r["kode_wilayah"] == "3100" and r["rincian"] == "Perdesaan")
+      for f in ("akses_tik_provinsi", "listrik_daerah_provinsi", "kepemilikan_rumah_provinsi", "sanitasi_layak_daerah_provinsi")),
+    ("investasi_pma", None, "Tahunan 2011 di tabel 2381 (35.136) jauh dari tabel 1840 (19.474,5) dan dua triwulannya", lambda r: (r["var_id"], r["tahun"], r["periode"]) == ("2381", "2011", "Tahunan")),
 ]
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")

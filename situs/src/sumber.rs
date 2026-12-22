@@ -21,7 +21,7 @@ const LATAR: [&str; 6] = ["#DDF0FC", "#FFE3D6", "#DDF3E7", "#FFF0D2", "#E5F3E6",
 pub fn HalamanSumber(k: &'static Katalog) -> impl IntoView {
     let jumlah = |awal: &str| k.indikator.iter().filter(|i| i.set.iter().any(|s| s.sumber.starts_with(awal))).count();
     view! { <div class="halaman"><header class="atas"><div class="sisi"><Merek/></div><a class="lunak pil" href="#/katalog">"Katalog data"</a></header>
-        <div class="judul-blok"><h1>"Sumber data"</h1><p>"Kalau memakai data dari sini, cantumkan sumber aslinya dan ikuti ketentuannya. Sumbernya juga ikut di setiap CSV."</p></div>
+        <div class="judul-blok"><h1>"Sumber data"</h1><p>"Situs ini dibuat perorangan, bukan situs resmi BPS atau pemerintah. Kalau memakai data dari sini, cantumkan sumber aslinya dan ikuti ketentuannya. Sumbernya juga ikut di setiap CSV."</p></div>
         <main class="asal">{ASAL.into_iter().zip(LATAR).map(|((awal, nama, isi, kredit, teks, url), latar)| view! { <section style:background=latar>
             <h2>{nama}</h2>{(!awal.is_empty()).then(|| view! { <b>{jumlah(awal)}" indikator"</b> })}<p>{isi}</p><p>{kredit}</p>
             <p class="kaki"><a href=url target="_blank" rel="noopener">{teks}</a></p></section> }).collect_view()}</main></div> }

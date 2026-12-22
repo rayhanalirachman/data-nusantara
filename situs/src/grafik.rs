@@ -11,7 +11,7 @@ pub struct Deret { pub nama: String, pub warna: &'static str, pub a: Vec<Option<
 
 /// Kategori satu wilayah. Lebih dari enam: lima terbesar, sisanya "Lainnya" kalau kategorinya habis menjumlah ke total.
 pub fn deret(kd: Kd, i: Isi, w: u16, t: usize) -> Vec<Deret> {
-    let mut a: Vec<_> = i.lapis(Tingkat::dari(w)).into_iter().filter_map(|l| Some(Deret { nama: l.nama.into(), warna: "", a: l.v.get(&w)?.clone(), pecah: kd.k.pecah(l.v, w) })).collect();
+    let mut a: Vec<_> = i.lapis(Tingkat::dari(w)).into_iter().filter_map(|l| Some(Deret { nama: l.nama.into(), warna: "", a: l.v.get(&w)?.clone(), pecah: kd.k.pecah(l.v, w, &i.s.waktu) })).collect();
     let n = a.len();
     if n > 6 {
         if let Some(tot) = i.total.and_then(|v| v.get(&w)).filter(|_| i.d.is_some_and(|d| d.habis)) {
@@ -111,7 +111,7 @@ pub fn Grafik(kd: Kd) -> impl IntoView {
         if slot.with(Option::is_none) && a == [None; 4] { daftar.with(|d| std::array::from_fn(|n| d.get(n).filter(|_| n < 3).map(|x| x.0))) } else { a } });
     let terpilih = move || satu.get().filter(|w| daftar.with(|d| d.iter().any(|x| x.0 == *w))).or_else(|| daftar.with(|d| d.first().map(|x| x.0)));
     let rinci = move || kd.isi.get().is_some_and(|i| i.d.is_some());
-    let akhir = move || kd.isi.get().map_or("", |i| { let t = kd.tingkat.get(); i.s.waktu[waktu_utama(i.utama(0), t, i.rentang(t))].as_str() });
+    let akhir = move || kd.isi.get().map_or("", |i| { let t = kd.tingkat.get(); i.s.waktu[i.akhir(t)].as_str() });
     let pilih = move |w: u16| if rinci() { satu.set(Some(w)) } else {
         let mut a = isi_slot();
         match a.iter().position(|x| *x == Some(w)) { Some(n) => a[n] = None, None => if let Some(n) = a.iter().position(Option::is_none) { a[n] = Some(w) } }
@@ -121,15 +121,15 @@ pub fn Grafik(kd: Kd) -> impl IntoView {
         Some(daftar.get().into_iter().map(|(w, v)| { let n = a.iter().position(|x| *x == Some(w)); let warna = if r { (s == Some(w)).then_some(HITAM) } else { n.map(|n| WARNA[n]) };
             view! { <button type="button" aria-pressed=warna.is_some().to_string() disabled=!r && penuh && n.is_none() on:click=move |_| pilih(w)><i style:background=warna.unwrap_or("#FFFFFF") style:border-color=warna.unwrap_or("#9A8D87")></i><span>{kd.k.nama(w)}</span><b>{angka(v, i.s.dec)}</b></button> } }).collect_view()) };
     let utama = move || { let i = kd.isi.get()?; let (lo, hi) = i.rentang(kd.tingkat.get()); let v = i.utama(0);
-        let ser = if i.d.is_some() { let w = terpilih()?; let mut a = deret(kd, i, w, waktu_utama(v, kd.tingkat.get(), (lo, hi)));
-            if let Some(t) = i.total.and_then(|v| v.get(&w)) { if !i.d.is_some_and(|d| d.habis) { a.push(Deret { nama: "Total".into(), warna: HITAM, a: t.clone(), pecah: kd.k.pecah(v, w) }); } } a
+        let ser = if i.d.is_some() { let w = terpilih()?; let mut a = deret(kd, i, w, i.akhir(kd.tingkat.get()));
+            if let Some(t) = i.total.and_then(|v| v.get(&w)) { if !i.d.is_some_and(|d| d.habis) { a.push(Deret { nama: "Total".into(), warna: HITAM, a: t.clone(), pecah: kd.k.pecah(v, w, &i.s.waktu) }); } } a
         } else {
             // garis Indonesia hanya untuk angka rata-rata: jumlah nasional selalu di atas wilayah terbesar dan menggepengkan grafik
             let akhir = waktu_utama(v, kd.tingkat.get(), (lo, hi));
             let maks = kd.k.tingkat(kd.tingkat.get()).filter_map(|w| nilai(v, w, akhir)).fold(f64::MIN, f64::max);
             let rata = nilai(v, NAS, akhir).is_none_or(|n| n <= maks);
             let mut a: Vec<_> = v.get(&NAS).map(|a| Deret { nama: "Indonesia".into(), warna: HITAM, a: a.clone(), pecah: None }).into_iter().filter(|_| rata).collect();
-            a.extend(isi_slot().into_iter().enumerate().filter_map(|(n, w)| { let w = w?; Some(Deret { nama: kd.k.nama(w).into(), warna: WARNA[n], a: v.get(&w)?.clone(), pecah: kd.k.pecah(v, w) }) })); a };
+            a.extend(isi_slot().into_iter().enumerate().filter_map(|(n, w)| { let w = w?; Some(Deret { nama: kd.k.nama(w).into(), warna: WARNA[n], a: v.get(&w)?.clone(), pecah: kd.k.pecah(v, w, &i.s.waktu) }) })); a };
         Some(gambar(i, ser, (lo, hi), kiri(besar.get().0, 184.0), false)) };
     view! { <div class="kolom"><div class="samping"><p>{move || if rinci() { format!("Pilih satu wilayah untuk melihat rinciannya. Nilai {}.", akhir()) } else if isi_slot().iter().all(Option::is_some) { "Sudah 4. Lepas satu untuk mengganti.".into() } else { format!("Pilih sampai 4 wilayah. Nilai {}.", akhir()) }}</p>
             <div class="daftar">{tombol}{move || daftar.with(Vec::is_empty).then(|| view! { <p>"Tidak ada wilayah dengan nama itu."</p> })}</div></div>

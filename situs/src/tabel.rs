@@ -4,6 +4,8 @@ use wasm_bindgen::{JsCast, JsValue};
 
 const KEPALA: f64 = 42.0;
 const BARIS: f64 = 32.0;
+/// Di bawah lebar ini kolom peringkat dan nama wilayah mengecil (lihat style.css).
+const SEMPIT: f64 = 700.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Urut { Nama, Kolom(usize), Beda }
@@ -28,16 +30,17 @@ pub fn Tabel(kd: Kd) -> impl IntoView {
     let rentang = move || kd.isi.get().map_or((0, 0), |i| i.rentang(kd.tingkat.get()));
     let rinci = move || kd.isi.get().is_some_and(|i| i.d.is_some());
     let batas = Memo::new(move |_| { let (lo, hi) = rentang(); let Some(i) = kd.isi.get() else { return (0, 0) };
-        let b = sampai.get().filter(|t| (lo..=hi).contains(t)).unwrap_or_else(|| if rinci() { waktu_utama(i.utama(0), kd.tingkat.get(), (lo, hi)) } else { hi });
+        let b = sampai.get().filter(|t| (lo..=hi).contains(t)).unwrap_or_else(|| if rinci() { i.akhir(kd.tingkat.get()) } else { hi });
         // bawaannya: waktu terbaru sebanyak yang muat
-        let muat = (((besar.get().0 - 540.0) / lebar(i)) as usize).clamp(3, 60);
+        let l = besar.get().0;
+        let muat = if l < SEMPIT { (((l - 186.0) / lebar(i)) as usize).clamp(1, 3) } else { (((l - 540.0) / lebar(i)) as usize).clamp(3, 60) };
         (dari.get().filter(|t| *t >= lo && *t <= b).unwrap_or((b + 1).saturating_sub(muat).max(lo)), b) });
     let kolom = Memo::new_with_compare(move |_| { let Some(i) = kd.isi.get() else { return vec![] }; let (a, b) = batas.get();
         if i.d.is_none() { let v = i.utama(0); return (a..=b).map(|t| Kolom { t, v, nama: i.s.waktu[t].clone() }).collect(); }
         i.total.map(|v| Kolom { t: b, v, nama: "Total".into() }).into_iter()
             .chain(i.lapis(kd.tingkat.get()).into_iter().map(|l| Kolom { t: b, v: l.v, nama: l.nama.into() })).collect::<Vec<_>>()
     }, |_, _| true);
-    let selisih = move |i: Isi, w: u16| { let v = i.utama(0); let (a, b) = batas.get(); let p = k.pecah(v, w).filter(|p| *p <= b).unwrap_or(0);
+    let selisih = move |i: Isi, w: u16| { let v = i.utama(0); let (a, b) = batas.get(); let p = k.pecah(v, w, &i.s.waktu).filter(|p| *p <= b).unwrap_or(0);
         let awal = (a.max(p)..b).find(|t| nilai(v, w, *t).is_some())?; Some((awal, nilai(v, w, b)? - nilai(v, w, awal)?)) };
     let urutan = move || urut.get().filter(|u| !matches!(u, Urut::Kolom(n) if *n >= kolom.with(Vec::len))).unwrap_or(Urut::Kolom(if rinci() { 0 } else { kolom.with(|c| c.len().saturating_sub(1)) }));
     // (peringkat, wilayah); peringkat dihitung sebelum pencarian nama
@@ -65,7 +68,7 @@ pub fn Tabel(kd: Kd) -> impl IntoView {
             {if turun { view! { <button type="button" class="nama" on:click=move |_| kd.ke_provinsi(w)>{nama}</button> }.into_any() } else { view! { <span>{nama}</span> }.into_any() }}
             {(!tetap && kd.tingkat.get() == Tingkat::Kab && kd.prov.get().is_none()).then(|| view! { <small>" "{k.induk(w)}</small> })}</td>
             {kolom.get().into_iter().map(|c| view! { <td class="n">{atau_strip(nilai(c.v, w, c.t), i.s.dec)}</td> }).collect_view()}
-            {i.d.is_none().then(|| { let d = selisih(i, w); view! { <td><svg aria-hidden="true" class="tren" width="66" height="22" viewBox="0 0 66 22" fill="none"><path d=tren(v, w, a, b, k.pecah(v, w))/></svg></td>
+            {i.d.is_none().then(|| { let d = selisih(i, w); view! { <td><svg aria-hidden="true" class="tren" width="66" height="22" viewBox="0 0 66 22" fill="none"><path d=tren(v, w, a, b, k.pecah(v, w, &i.s.waktu))/></svg></td>
                 <td class="n" title=d.map(|d| format!("Dihitung dari {}", i.s.waktu[d.0]))>{d.map_or("–".into(), |d| beda(d.1, i.s.dec))}</td> } })}</tr> }
     };
     let pilih_waktu = move |label: &'static str, nilai: Signal<usize>, atur: RwSignal<Option<usize>>| view! { <select aria-label=label on:change=move |e| atur.set(event_target_value(&e).parse().ok())>
@@ -73,7 +76,7 @@ pub fn Tabel(kd: Kd) -> impl IntoView {
     view! { <div class="waktu-tabel">{move || if rinci() { "Waktu" } else { "Dari" }}
             {move || (!rinci()).then(|| view! { {pilih_waktu("Dari waktu", Signal::derive(move || batas.get().0), dari)}"sampai" })}
             {pilih_waktu("Sampai waktu", Signal::derive(move || batas.get().1), sampai)}</div>
-        <div class="grid geser" node_ref=kotak>{move || kd.isi.get().map(|i| { let kol = kolom.get(); let r = i.d.is_some(); let min = 84.0 + 230.0 + kol.len() as f64 * if r { lebar(i).max(116.0) } else { lebar(i) } + if r { 0.0 } else { 220.0 };
+        <div class="grid geser" node_ref=kotak>{move || kd.isi.get().map(|i| { let kol = kolom.get(); let r = i.d.is_some(); let min = if besar.get().0 < SEMPIT { 186.0 } else { 84.0 + 230.0 } + kol.len() as f64 * if r { lebar(i).max(116.0) } else { lebar(i) } + if r { 0.0 } else { 220.0 };
             view! { <table class="t" class:rinci=r aria-label=kd.ind.nama.as_str() style:min-width=format!("{min}px")><thead><tr><th scope="col" class="per">"Peringkat"</th>
                 <th scope="col" class="wil" aria-sort=arah(Urut::Nama)><button type="button" on:click=move |_| klik(Urut::Nama)>{kd.tingkat.get().nama()}</button></th>
                 {kol.into_iter().enumerate().map(|(n, c)| view! { <th scope="col" class="n" aria-sort=arah(Urut::Kolom(n)) title=c.nama.clone()><button type="button" on:click=move |_| klik(Urut::Kolom(n))>{c.nama.clone()}</button></th> }).collect_view()}

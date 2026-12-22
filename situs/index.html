@@ -4,7 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Data Nusantara: ekonomi dan SDGs Indonesia</title>
-<meta name="description" content="Data ekonomi dan tujuan pembangunan berkelanjutan Indonesia sampai kabupaten/kota, dalam peta, grafik, dan tabel yang bisa diunduh.">
+<meta name="description" content="113 indikator ekonomi dan SDGs Indonesia dalam peta, grafik, dan tabel yang bisa diunduh. Sebagian sampai kabupaten/kota.">
+<link rel="canonical" href="https://rayhanalirachman.github.io/data-nusantara/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Data Nusantara">
+<meta property="og:title" content="Data Nusantara: ekonomi dan SDGs Indonesia">
+<meta property="og:description" content="113 indikator ekonomi dan SDGs Indonesia dalam peta, grafik, dan tabel yang bisa diunduh. Sebagian sampai kabupaten/kota.">
+<meta property="og:url" content="https://rayhanalirachman.github.io/data-nusantara/">
+<meta property="og:image" content="https://rayhanalirachman.github.io/data-nusantara/pratinjau.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:locale" content="id_ID">
+<meta name="twitter:card" content="summary_large_image">
+<script>(f=>{addEventListener('unhandledrejection',f);addEventListener('error',e=>{if(/\.(js|wasm)/.test(e.target.src||e.target.href||''))f()},true)})(()=>{const m=document.getElementById('muat');if(m)m.innerHTML='<p role="alert">Situsnya gagal dimuat. Coba muat ulang, atau buka di Chrome atau Safari versi terbaru.</p>'})</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34'%3E%3Cpath d='M2 7v20c0 3 6 5 13 5s13-2 13-5V7z' fill='%235ABFFC'/%3E%3Cpath d='M3 14.5c1.4 2.2 6 3.5 12 3.5s10.6-1.3 12-3.5' stroke='%232B9BE0' stroke-width='1.4' fill='none'/%3E%3Cellipse cx='15' cy='7' rx='13' ry='5' fill='%23A5DCFF'/%3E%3Cellipse cx='15' cy='7' rx='8.5' ry='2.8' fill='%2376BDEB'/%3E%3Ccircle cx='10' cy='22' r='1.8' fill='%23232122'/%3E%3Ccircle cx='20' cy='22' r='1.8' fill='%23232122'/%3E%3Cpath d='M12.3 23.8h5.4c0 4.6-5.4 4.6-5.4 0z' fill='%23232122'/%3E%3Cpath d='M6.3 25h2.4M21.3 25h2.4' stroke='%23FFA39A' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +24,7 @@
 <link rel="preload" href="data/katalog.json" as="fetch" crossorigin>
 <link data-trunk rel="css" href="style.css">
 <link data-trunk rel="copy-dir" href="data">
+<link data-trunk rel="copy-file" href="pratinjau.png">
 <link data-trunk rel="rust" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-bulk-memory-opt --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue">
 </head>
 <body>
@@ -67,7 +80,7 @@
 <g class="apung"><circle cx="320" cy="52" r="12" fill="#5ABFFC"/><circle cx="350" cy="622" r="9" fill="#00B175"/></g><g class="apung" style="animation-delay:-2s"><circle cx="164" cy="456" r="9" fill="#E3D3C6"/></g><circle cx="440" cy="612" r="34" fill="#5ABFFC"/><path d="M418 604a24 24 0 0 1 14-14" stroke="#fff" stroke-opacity=".6" stroke-width="5"/>
 </svg>
 </div>
-<div id="muat"><div class="depan"><main><h1>Data Nusantara</h1><div class="kolomcari besar"><span class="box"><svg class="kaca" aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="none"><circle cx="11" cy="11" r="8"/><path d="M17 17l6 6"/></svg></span></div><a class="cta" href="#/katalog">Lihat katalog data</a><a class="ke-sumber" href="#/sumber">Sumber data</a></main></div></div>
+<div id="muat"><div class="depan"><main><h1>Data Nusantara</h1><div class="kolomcari besar"><span class="box"><svg class="kaca" aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="none"><circle cx="11" cy="11" r="8"/><path d="M17 17l6 6"/></svg></span></div><a class="cta" href="#/katalog">Lihat katalog data</a><a class="ke-sumber" href="#/sumber">Sumber data</a><p class="bukan-resmi">Situs perorangan, bukan situs resmi BPS atau pemerintah.</p></main></div></div>
 <script>if(location.hash.length>2){document.getElementById('muat').innerHTML='<p role="status">Memuat…</p>';if(location.hash.startsWith('#/data/')){const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='';l.href='data/peta.json';document.head.append(l)}}</script>
 <noscript>Situs ini butuh JavaScript untuk menampilkan data.</noscript></body>
 </html>

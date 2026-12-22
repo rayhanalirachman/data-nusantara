@@ -30,7 +30,7 @@ pub fn HalamanKatalog(k: &'static Katalog, buka: Option<usize>) -> impl IntoView
                 } else { view! { <div class="daftar-ind">{cocok.into_iter().map(|(i, g)| kartu(i, g)).collect_view()}</div> }.into_any() }}</main> }.into_any();
         }
         match buka {
-            None => view! { <div class="judul-blok"><h1>"Katalog data"</h1><p>{k.indikator.len()}" indikator dalam 17 tujuan SDGs, ditambah ekonomi dan penduduk."</p></div>
+            None => view! { <div class="judul-blok"><h1>"Katalog data"</h1><p>{ringkasan(k)}</p></div>
                 <main class="isi-katalog"><div class="kotak-tujuan">{k.tujuan.iter().map(|g| view! {
                     <a class="petak" href=format!("#/katalog/{}", kode_tujuan(g)) style:background=g.muda.as_str()>
                         <span class="nomor">{g.no.as_str()}</span><span class="nama">{g.nama.as_str()}</span>
@@ -48,4 +48,11 @@ pub fn HalamanKatalog(k: &'static Katalog, buka: Option<usize>) -> impl IntoView
     view! { <div class="halaman"><header class="atas"><div class="sisi"><Merek/></div>
         <div class="kolomcari"><label class="box"><Kaca/><input type="search" autocomplete="off" aria-label="Cari di katalog" placeholder="Cari di katalog" prop:value=cari on:input=move |e| cari.set(isi_input(&e))/></label></div>
         <div class="sisi kanan"><a class="lunak pil" href="#/sumber">"Sumber data"</a></div></header>{isi}</div> }
+}
+
+fn ringkasan(k: &Katalog) -> String {
+    let isi: Vec<_> = k.tujuan.iter().filter(|t| t.no != "+" && !t.isi.is_empty()).collect();
+    let sdg: std::collections::BTreeSet<_> = isi.iter().flat_map(|t| &t.isi).collect();
+    let kab = k.indikator.iter().filter(|i| i.tingkat().contains(&Tingkat::Kab)).count();
+    format!("{} indikator: {} dalam {} tujuan SDGs, ditambah data dasar ekonomi dan penduduk. {kab} di antaranya sampai kabupaten/kota.", k.indikator.len(), sdg.len(), isi.len())
 }

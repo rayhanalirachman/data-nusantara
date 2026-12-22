@@ -11,6 +11,7 @@
 6. Ekspor/impor "Tahunan" pada tahun yang belum ada Desembernya: baru jumlah sebagian tahun, dibuang.
 7. Pekerja menurut sektor (tabel 2333) Februari 2026, provinsi: nomor catatan kaki "2" menempel di ujung angka
    (pertanian DKI 71942, seharusnya 7194). Dibetulkan; buktinya jumlah sektor kembali sama dengan total.
+   Status pekerjaan (tabel 2335) provinsi Februari 2026 kena hal yang sama.
 Setiap baris yang dibuang atau dibetulkan dicatat di data/dibersihkan.csv beserta alasannya; jumlah_angka di katalog ikut diperbarui.
 """
 import csv, glob, math, os
@@ -18,6 +19,7 @@ from collections import Counter
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 LOG = os.path.join(DATA, "dibersihkan.csv")
+CATATAN_KAKI = {"pekerja_sektor_provinsi": 18, "status_pekerjaan_provinsi": 8}  # berkas -> banyaknya rincian kalau lengkap (termasuk total)
 LEWATI = {"katalog.csv", "dibersihkan.csv"}
 
 # berkas -> alasan. TPT kab/kota 0 = tidak ada penganggur di sampel Sakernas, bukan TPT nol sungguhan.
@@ -40,7 +42,7 @@ def penganggur_cocok(ak, r):
     return abs(ak[k + ("Jumlah AK",)] - ak[k + ("Bekerja",)] - float(r["nilai"])) <= 2
 
 
-def lepas_catatan_kaki(rows):
+def lepas_catatan_kaki(kode, rows):
     """Aturan 7. Hanya provinsi-periode yang jumlah sektornya melebihi total. Mengembalikan catatan perubahan."""
     per, lama, log = {}, {}, []
     for r in rows:
@@ -55,7 +57,7 @@ def lepas_catatan_kaki(rows):
         x = per[k]
         assert k[1:] == ("2026", "Februari"), k  # pola lain harus diperiksa dulu
         def lepas(r):
-            log.append({"berkas": "pekerja_sektor_provinsi", "alasan": f"Nomor catatan kaki 2 menempel di ujung angka; dibetulkan jadi {n(r) // 10}", **r})
+            log.append({"berkas": kode, "alasan": f"Nomor catatan kaki 2 menempel di ujung angka; dibetulkan jadi {n(r) // 10}", **r})
             r["nilai"] = str(n(r) // 10)
         calon = [r for s, r in x.items() if s != "Total" and r["nilai"].endswith("2")]
         for r in list(calon):  # sepersepuluhnya lebih dekat ke median periode sebelumnya
@@ -65,7 +67,7 @@ def lepas_catatan_kaki(rows):
         for r in sorted(calon, key=n):
             if jumlah(x) > n(x["Total"]): lepas(r)
         sisa = 1 - jumlah(x) / n(x["Total"])  # sisa = sektor yang disembunyikan BPS
-        assert 0 <= sisa < .04 and (len(x) < 18 or sisa == 0), (k, sisa)
+        assert 0 <= sisa < .04 and (len(x) < CATATAN_KAKI[kode] or sisa < 1e-4), (k, sisa)
     return log
 
 
@@ -93,7 +95,7 @@ def main():
         proyek = {(r["kode_wilayah"], r["tahun"], r["periode"]): r["nilai"] for r in rows if r["var_id"] == "2379"} if kode == "investasi_pma" else {}
         desember = {r["tahun"] for r in rows if r["periode"] == "Desember"} if kode in ("ekspor_nasional", "impor_nasional") else None
         simpan = []
-        betul = lepas_catatan_kaki(rows) if kode == "pekerja_sektor_provinsi" else []
+        betul = lepas_catatan_kaki(kode, rows) if kode in CATATAN_KAKI else []
         if betul:
             log += betul; dibetulkan += len(betul)
             tulis(p, kolom, rows)

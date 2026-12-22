@@ -21,7 +21,7 @@ impl Tingkat {
 type Rentang = BTreeMap<Tingkat, (usize, usize)>;
 
 #[derive(Deserialize)]
-pub struct Katalog { pub wilayah: BTreeMap<u16, String>, pub pecah: Vec<(u16, u16)>, pub tujuan: Vec<Tujuan>, pub indikator: Vec<Indikator> }
+pub struct Katalog { pub wilayah: BTreeMap<u16, String>, pub pecah: Vec<(u16, u16, u16)>, pub tujuan: Vec<Tujuan>, pub indikator: Vec<Indikator> }
 #[derive(Deserialize)]
 pub struct Tujuan { pub no: String, pub nama: String, pub tanya: String, pub w: String, pub muda: String, pub teks: String, pub gambar: String, pub isi: Vec<usize> }
 #[derive(Deserialize)]
@@ -40,8 +40,9 @@ impl Katalog {
     pub fn nama(&self, k: u16) -> &str { self.wilayah.get(&k).map_or("", String::as_str) }
     pub fn tingkat(&self, t: Tingkat) -> impl Iterator<Item = u16> + '_ { self.wilayah.keys().copied().filter(move |k| Tingkat::dari(*k) == t) }
     /// Waktu ketika sebagian wilayah ini lepas jadi wilayah baru: sebelum dan sesudahnya bukan daerah yang sama.
-    pub fn pecah(&self, v: &Angka, k: u16) -> Option<usize> {
-        self.pecah.iter().filter(|p| p.0 == k).filter_map(|p| v.get(&p.1)?.iter().position(Option::is_some)).filter(|i| *i > 0).min()
+    /// Wilayah baru yang baru punya angka lebih dari empat tahun sesudahnya cuma datanya yang kosong, bukan baru pecah.
+    pub fn pecah(&self, v: &Angka, k: u16, waktu: &[String]) -> Option<usize> {
+        self.pecah.iter().filter(|p| p.0 == k).filter_map(|p| v.get(&p.1)?.iter().position(Option::is_some).filter(|i| *i > 0 && tahun(&waktu[*i]) <= p.2 + 4)).min()
     }
     pub fn induk(&self, k: u16) -> &str { if Tingkat::dari(k) == Tingkat::Kab { self.nama(k / 100 * 100) } else { "" } }
 }
@@ -71,6 +72,7 @@ impl Indikator {
     }
 }
 
+pub fn tahun(waktu: &str) -> u16 { waktu[waktu.len() - 4..].parse().unwrap_or(0) }
 pub fn nilai(v: &Angka, k: u16, t: usize) -> Option<f64> { v.get(&k)?.get(t).copied().flatten() }
 
 /// Ejaan angka Indonesia: 1.234,5
@@ -186,8 +188,10 @@ mod uji {
         let mut v = Angka::new();
         v.insert(9400, vec![Some(1.0); 3]);
         v.insert(9500, vec![None, None, Some(1.0)]);
-        assert_eq!(k.pecah(&v, 9400), Some(2));
-        assert_eq!(k.pecah(&v, 3100), None);
+        let w = |a: [&str; 3]| a.map(String::from);
+        assert_eq!(k.pecah(&v, 9400, &w(["2022", "2023", "Mar 2024"])), Some(2));
+        assert_eq!(k.pecah(&v, 9400, &w(["2028", "2029", "2030"])), None); // terlalu lama sesudah pecah: datanya saja yang kosong
+        assert_eq!(k.pecah(&v, 3100, &w(["2022", "2023", "2024"])), None);
         assert_eq!(waktu_utama(&v, Tingkat::Prov, (0, 2)), 2);
     }
 }

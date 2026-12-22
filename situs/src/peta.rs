@@ -85,7 +85,7 @@ pub fn Peta(kd: Kd) -> impl IntoView {
         let kab = kd.tingkat.get() == Tingkat::Kab;
         let teks = v.map_or("–".into(), |v| d.teks(v));
         let ukuran = match teks.chars().count() { 0..=7 => "42px", 8..=10 => "32px", 11..=13 => "25px", _ => "21px" };
-        let pecah = k.pecah(d.v, w).filter(|p| *p <= t).unwrap_or(0);
+        let pecah = k.pecah(d.v, w, &i.s.waktu).filter(|p| *p <= t).unwrap_or(0);
         let awal = (rentang().0.max(pecah)..t).find(|x| d.nilai(w, *x).is_some());
         let sejak = v.zip(awal).map(|(v, a)| { let b = v - d.nilai(w, a).unwrap();
             format!("{} {}{} sejak {}", if b < 0.0 { "Turun" } else { "Naik" }, angka(b.abs(), d.dec), if d.bagi.is_some() { " poin" } else { "" }, i.s.waktu[a]) });

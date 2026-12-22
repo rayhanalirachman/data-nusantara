@@ -1,10 +1,10 @@
 # Data Nusantara
 
-Portal data ekonomi dan SDGs Indonesia sampai kabupaten/kota, dalam peta, grafik, dan tabel yang bisa diunduh sebagai CSV.
+Portal data ekonomi dan SDGs Indonesia, dalam ringkasan, peta, grafik, dan tabel yang bisa diunduh sebagai CSV.
 
 **Situs: https://rayhanalirachman.github.io/data-nusantara/**
 
-Isinya 113 indikator untuk 38 provinsi dan 514 kabupaten/kota. Seri yang beda metode atau sumber tidak disambung, tetapi jadi pilihan data sendiri.
+Isinya 113 indikator: 109 dalam 16 tujuan SDGs, ditambah data dasar ekonomi dan penduduk. Semuanya ada di tingkat nasional atau provinsi, dan 45 di antaranya sampai kabupaten/kota. Situs ini dibuat perorangan, bukan situs resmi BPS atau pemerintah. Seri yang beda metode atau sumber tidak disambung, tetapi jadi pilihan data sendiri.
 
 ## Cara kerjanya
 
