@@ -61,7 +61,7 @@ pub fn ukur(el: NodeRef<leptos::html::Div>) -> ReadSignal<(f64, f64)> {
 #[component]
 pub fn Merek() -> impl IntoView {
     view! { <a class="merek" href="#/" aria-label="Data Nusantara, ke halaman depan">
-        <svg aria-hidden="true" width="30" height="34" viewBox="0 0 30 34" fill="none"><path d="M2 7v20c0 3 6 5 13 5s13-2 13-5V7z" fill="#5ABFFC"/><ellipse cx="15" cy="7" rx="13" ry="5" fill="#A5DCFF"/><path d="M9 19q1.5-2 3 0M18 19q1.5-2 3 0M12.5 23q2.5 3 5 0" stroke="#232122" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg aria-hidden="true" width="30" height="34" viewBox="0 0 30 34" fill="none"><path d="M2 7v20c0 3 6 5 13 5s13-2 13-5V7z" fill="#5ABFFC"/><path d="M3 14.5c1.4 2.2 6 3.5 12 3.5s10.6-1.3 12-3.5" stroke="#2B9BE0" stroke-width="1.4" fill="none"/><ellipse cx="15" cy="7" rx="13" ry="5" fill="#A5DCFF"/><ellipse cx="15" cy="7" rx="8.5" ry="2.8" fill="#76BDEB"/><circle cx="10" cy="22" r="1.8" fill="#232122"/><circle cx="20" cy="22" r="1.8" fill="#232122"/><path d="M12.3 23.8h5.4c0 4.6-5.4 4.6-5.4 0z" fill="#232122"/><path d="M6.3 25h2.4M21.3 25h2.4" stroke="#FFA39A" stroke-width="1.8" stroke-linecap="round"/></svg>
         "Data Nusantara"</a> }
 }
 
