@@ -1288,6 +1288,7 @@ dependencies = [
 name = "situs"
 version = "0.1.0"
 dependencies = [
+ "futures",
  "js-sys",
  "leptos",
  "serde",

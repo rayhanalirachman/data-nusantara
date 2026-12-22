@@ -25,7 +25,7 @@ pub struct Katalog { pub wilayah: BTreeMap<u16, String>, pub pecah: Vec<(u16, u1
 #[derive(Deserialize)]
 pub struct Tujuan { pub no: String, pub nama: String, pub tanya: String, pub w: String, pub muda: String, pub teks: String, pub muka: String, pub d: String, pub d2: String, pub t: String, pub isi: Vec<usize> }
 #[derive(Deserialize)]
-pub struct Indikator { pub kode: String, pub nama: String, pub ket: String, pub set: Vec<Seri> }
+pub struct Indikator { pub kode: String, pub nama: String, pub ket: String, pub catatan: String, pub set: Vec<Seri> }
 #[derive(Deserialize)]
 pub struct Seri { pub id: String, pub nama: String, pub satuan: String, pub dec: usize, pub sumber: String, pub tabel: String, pub tautan: Vec<(String, String)>, pub diambil: String, pub total: bool, pub waktu: Vec<String>, pub dim: Vec<Dim>, pub rentang: Rentang, pub urut: BTreeMap<Tingkat, usize> }
 #[derive(Deserialize)]
@@ -41,6 +41,12 @@ impl Katalog {
         self.pecah.iter().filter(|p| p.0 == k).filter_map(|p| v.get(&p.1)?.iter().position(Option::is_some)).filter(|i| *i > 0).min()
     }
     pub fn induk(&self, k: u16) -> &str { if Tingkat::dari(k) == Tingkat::Kab { self.nama(k / 100 * 100) } else { "" } }
+}
+
+impl Seri {
+    pub fn sumber_teks(&self) -> String {
+        format!("{}{}{}", self.sumber, if self.tabel.is_empty() { String::new() } else { format!(", tabel {}", self.tabel) }, if self.diambil.is_empty() { String::new() } else { format!(" (diambil {})", self.diambil) })
+    }
 }
 
 impl Indikator {

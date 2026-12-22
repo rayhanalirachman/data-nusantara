@@ -106,41 +106,102 @@ fn tren(v: &Angka, w: u16, a: usize, b: usize, pecah: Option<usize>) -> String {
     s
 }
 
-/// Semua angka pilihan ini di tingkat yang sedang dibuka, satu baris per wilayah (dan per rincian).
-fn csv(kd: Kd, i: Isi) -> String {
-    let t = kd.tingkat.get_untracked();
-    let (lo, hi) = i.rentang(t);
-    let sumber = i.sumber();
-    let ket = [&kd.ind.nama, &i.s.nama, &i.s.satuan].map(|s| csv_sel(s)).join(",");
-    let mut s = String::from("\u{feff}kode,wilayah,provinsi,indikator,data,satuan");
-    if i.d.is_some() { s += ",rincian"; }
-    for w in &i.s.waktu[lo..=hi] { s += ","; s += &csv_sel(w); }
-    s += ",sumber\r\n";
-    let lapis: Vec<(&str, &Angka)> = i.total.map(|v| ("Total", v)).into_iter().chain(i.lapis(t).into_iter().map(|l| (l.nama, l.v))).collect();
-    for w in kd.k.tingkat(t).filter(|w| t != Tingkat::Kab || kd.prov.get_untracked().is_none_or(|p| w / 100 * 100 == p)) {
-        for (n, v) in &lapis {
-            let Some(a) = v.get(&w) else { continue };
-            s += &format!("{w},{},{},{ket}", csv_sel(kd.k.nama(w)), csv_sel(kd.k.induk(w)));
-            if i.d.is_some() { s += ","; s += &csv_sel(n); }
-            for x in &a[lo..=hi] { s += ","; if let Some(x) = x { s += &x.to_string(); } }
-            s += &format!(",{}\r\n", csv_sel(&sumber));
+/// Satu berkas angka: pilihan datanya, rinciannya (kalau ada), dan isinya per kategori.
+type Berkas = (&'static Seri, Option<&'static Dim>, &'static Vec<Angka>);
+
+/// "Feb 2021" berisi dua variabel: tahun dan periode.
+fn pisah_waktu(w: &str) -> (&str, &'static str) {
+    let Some((p, tahun)) = w.split_once(' ') else { return (w, "Tahunan") };
+    const P: [(&str, &str); 16] = [("Jan", "Januari"), ("Feb", "Februari"), ("Mar", "Maret"), ("Apr", "April"), ("Mei", "Mei"), ("Jun", "Juni"), ("Jul", "Juli"), ("Agu", "Agustus"), ("Sep", "September"),
+        ("Okt", "Oktober"), ("Nov", "November"), ("Des", "Desember"), ("T1", "Triwulan 1"), ("T2", "Triwulan 2"), ("T3", "Triwulan 3"), ("T4", "Triwulan 4")];
+    (tahun, P.iter().find(|x| x.0 == p).unwrap_or_else(|| panic!("periode tidak dikenal: {w}")).1)
+}
+fn kolom_rincian(d: &Dim) -> String { if d.nama == "Rincian" { "kategori".into() } else { d.nama.to_lowercase().replace(' ', "_") } }
+
+/// Semua angka satu indikator dalam bentuk tidy: satu kolom satu variabel, satu baris satu angka.
+fn csv(k: &Katalog, berkas: &[Berkas]) -> String {
+    let mut rincian: Vec<String> = vec![];
+    for d in berkas.iter().filter_map(|b| b.1) { let n = kolom_rincian(d); if !rincian.contains(&n) { rincian.push(n); } }
+    let mut s = String::from("\u{feff}kode,wilayah,tingkat,provinsi,tahun,periode");
+    for r in &rincian { s += ","; s += r; }
+    s += ",data,nilai,satuan,sumber\r\n";
+    let nama_kat = |d: Option<&'static Dim>, n: usize| d.map_or("Total", |d| d.kat[n].1.as_str());
+    for (seri, d, isi) in berkas {
+        let ekor = [&seri.nama, &seri.satuan, &seri.sumber_teks()].map(|x| csv_sel(x));
+        let waktu: Vec<_> = seri.waktu.iter().map(|w| pisah_waktu(w)).collect();
+        // tabel kab/kota BPS kadang memuat baris provinsi dari seri lain: dilewati kalau tingkat itu punya tabel utama sendiri
+        let titipan = |t: Tingkat| !seri.urut.contains_key(&t) && berkas.iter().any(|b| (b.0.nama == seri.nama || b.0.nama.starts_with(&format!("{},", seri.nama))) && b.0.satuan == seri.satuan && b.0.urut.contains_key(&t));
+        for (n, angka) in isi.iter().enumerate() {
+            let kat = nama_kat(*d, n);
+            let kolom_kat: String = rincian.iter().map(|r| format!(",{}", if d.is_some_and(|d| kolom_rincian(d) == *r) { csv_sel(kat) } else { "Total".into() })).collect();
+            for (w, v) in angka {
+                let t = Tingkat::dari(*w);
+                if titipan(t) { continue; }
+                let awal = format!("{w},{},{},{}", csv_sel(k.nama(*w)), t.nama().to_lowercase(), if t == Tingkat::Nas { String::new() } else { csv_sel(k.nama(w / 100 * 100)) });
+                for (i, x) in v.iter().enumerate() {
+                    let Some(x) = x else { continue };
+                    s += &format!("{awal},{},{}{kolom_kat},{},{x},{},{}\r\n", waktu[i].0, waktu[i].1, ekor[0], ekor[1], ekor[2]);
+                }
+            }
         }
     }
     s
 }
 
-pub fn unduh(kd: Kd) {
-    let Some(i) = kd.isi.get_untracked() else { return };
-    let jalan = || -> Result<(), JsValue> {
-        let o = web_sys::BlobPropertyBag::new();
-        o.set_type("text/csv;charset=utf-8");
-        let url = web_sys::Url::create_object_url_with_blob(&web_sys::Blob::new_with_str_sequence_and_options(&js_sys::Array::of1(&csv(kd, i).into()), &o)?)?;
-        let a: web_sys::HtmlAnchorElement = document().create_element("a")?.unchecked_into();
-        a.set_href(&url);
-        a.set_download(&format!("{}_{}.csv", i.s.id, kd.tingkat.get_untracked().kode()));
-        a.click();
-        set_timeout(move || { let _ = web_sys::Url::revoke_object_url(&url); }, std::time::Duration::from_secs(10));
-        Ok(())
+fn simpan(nama: &str, isi: &str) -> Result<(), JsValue> {
+    let o = web_sys::BlobPropertyBag::new();
+    o.set_type("text/csv;charset=utf-8");
+    let url = web_sys::Url::create_object_url_with_blob(&web_sys::Blob::new_with_u8_array_sequence_and_options(&js_sys::Array::of1(&js_sys::Uint8Array::from(isi.as_bytes()).into()), &o)?)?;
+    let a: web_sys::HtmlAnchorElement = document().create_element("a")?.unchecked_into();
+    a.set_href(&url);
+    a.set_download(nama);
+    a.click();
+    set_timeout(move || { let _ = web_sys::Url::revoke_object_url(&url); }, std::time::Duration::from_secs(60));
+    Ok(())
+}
+
+/// Mengunduh seluruh isi indikator, bukan hanya yang sedang tampil.
+#[component]
+pub fn Unduh(kd: Kd) -> impl IntoView {
+    let teks = RwSignal::new("Unduh CSV");
+    let klik = move |_| {
+        teks.set("Menyiapkan…");
+        leptos::task::spawn_local(async move {
+            let daftar = kd.ind.set.iter().flat_map(|s| s.total.then_some((s, None)).into_iter().chain(s.dim.iter().map(move |d| (s, Some(d)))));
+            let hasil = futures::future::try_join_all(daftar.map(|(s, d)| async move {
+                Ok::<Berkas, String>((s, d, ambil_angka(&d.map_or(s.id.clone(), |d| format!("{}.{}", s.id, d.kode))).await?))
+            })).await;
+            let beres = hasil.is_ok_and(|b| simpan(&format!("{}.csv", kd.ind.kode), &csv(kd.k, &b)).is_ok());
+            teks.try_set(if beres { "Unduh CSV" } else { "Gagal, coba lagi" });
+        });
     };
-    if jalan().is_err() { leptos::logging::error!("CSV gagal dibuat"); }
+    view! { <button type="button" class="hitam" title="Semua data indikator ini: semua tingkat, waktu, dan rincian" disabled=move || teks.get() == "Menyiapkan…" on:click=klik>{teks}</button> }
+}
+
+#[cfg(test)]
+mod uji {
+    use super::*;
+    /// Semua indikator: CSV berisi, dan yang tidak ikut hanya baris titipan.
+    #[test]
+    fn csv_tidy_dan_lengkap() {
+        let baca = |f: &str| std::fs::read_to_string(format!("data/{f}")).unwrap();
+        let k: &'static Katalog = Box::leak(Box::new(serde_json::from_str(&baca("katalog.json")).unwrap()));
+        let mut hilang = 0;
+        for i in &k.indikator {
+            let b: Vec<Berkas> = i.set.iter().flat_map(|s| s.total.then_some((s, None)).into_iter().chain(s.dim.iter().map(move |d| (s, Some(d))))).map(|(s, d)| {
+                let f = d.map_or(s.id.clone(), |d| format!("{}.{}", s.id, d.kode));
+                let a: &'static Vec<Angka> = Box::leak(Box::new(serde_json::from_str(&baca(&format!("s/{f}.json"))).unwrap()));
+                (s, d, a) }).collect();
+            let ada: usize = b.iter().flat_map(|b| b.2).flat_map(|a| a.values()).map(|v| v.iter().flatten().count()).sum();
+            let s = csv(k, &b);
+            if let Ok(d) = std::env::var("SIMPAN_CSV") { std::fs::write(format!("{d}/{}.csv", i.kode), &s).unwrap(); }
+            let n = s.lines().count() - 1;
+            assert!(n > 0 && n <= ada, "{}", i.kode);
+            hilang += ada - n;
+        }
+        assert!(hilang < 5100, "{hilang} angka tidak ikut");
+        assert_eq!(pisah_waktu("Feb 2021"), ("2021", "Februari"));
+        assert_eq!(pisah_waktu("T3 2020"), ("2020", "Triwulan 3"));
+        assert_eq!(pisah_waktu("2020"), ("2020", "Tahunan"));
+    }
 }

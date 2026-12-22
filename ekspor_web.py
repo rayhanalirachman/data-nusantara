@@ -9,7 +9,7 @@ Seri yang beda metode atau sumber tidak pernah disambung: masing-masing jadi pil
 import base64, json, os, re, shutil
 from collections import defaultdict
 import duckdb
-from keterangan_web import KET, SATUAN, LABEL
+from keterangan_web import KET, CATATAN, SATUAN, LABEL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KELUAR = os.path.join(HERE, "situs", "data")
@@ -289,7 +289,7 @@ def main():
         t["isi"] = kel[0 if t["no"] == "+" else int(t["no"])]
     pecah = [[int(a), int(b)] for a, b in db.execute("SELECT induk, anak FROM pemekaran ORDER BY 1, 2").fetchall()] + [[9100, 9200], [9400, 9500]]
     kat = {"wilayah": dict(db.execute("SELECT kode, nama FROM wilayah ORDER BY kode").fetchall()), "pecah": pecah, "tujuan": tuj,
-           "indikator": [{"kode": k, "nama": n, "ket": KET[k], "set": per_ind[k]} for k, n in ind]}
+           "indikator": [{"kode": k, "nama": n, "ket": KET[k], "catatan": CATATAN.get(k, ""), "set": per_ind[k]} for k, n in ind]}
     json.dump(kat, open(os.path.join(KELUAR, "katalog.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
     # peta: bentuk kab/kota (provinsi = gabungannya) dan bingkai tiap provinsi: daratan utama tiap kab/kota ditambah pulau yang cukup besar

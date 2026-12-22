@@ -88,7 +88,7 @@ pub fn Nasional(kd: Kd) -> impl IntoView {
         let lama = (lo..t).rev().find_map(|x| Some((x, u.a[x]?)));
         Some(view! { <span class="angka-besar">{angka(v, i.s.dec)}</span><span class="ket-besar"><b>"Indonesia, "{i.s.waktu[t].as_str()}{(u.nama != "Total" && u.nama != "Nilai").then(|| format!(" · {}", u.nama))}</b><br/>
             {lama.map(|(x, l)| format!("{} {} dari {}", if v < l { "Turun" } else { "Naik" }, angka((v - l).abs(), i.s.dec), i.s.waktu[x]))}</span> }) };
-    view! { <div class="alat nasional">{kepala}<span class="lentur"></span><button type="button" class="hitam" on:click=move |_| tabel::unduh(kd)>"Unduh CSV"</button></div>
+    view! { <div class="alat nasional">{kepala}<span class="lentur"></span><tabel::Unduh kd/></div>
         <div class="grafik" node_ref=kotak>{move || isi().map(|(i, lo, hi, ser)| { let satu = ser.len() == 1; gambar(i, ser, (lo, hi), kiri(besar.get().0, 170.0), satu) })}</div>
         <p class="sumber"><Sumber kd/></p> }
 }

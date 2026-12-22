@@ -19,12 +19,6 @@ impl Isi {
         let (Some(d), Some(k)) = (self.d, self.kat) else { return vec![] };
         d.kat.iter().zip(k).filter(|(_, v)| v.keys().any(|w| Tingkat::dari(*w) == t)).map(|((_, n), v)| Lapis { nama: n, v }).collect()
     }
-    /// Sumber lengkap sebagai teks, untuk CSV.
-    pub fn sumber(&self) -> String {
-        let s = self.s;
-        format!("{}{}. {}{}", s.sumber, if s.tabel.is_empty() { String::new() } else { format!(", tabel {}", s.tabel) },
-            s.tautan.iter().map(|t| t.1.as_str()).collect::<Vec<_>>().join(" "), if s.diambil.is_empty() { String::new() } else { format!(" (diambil {})", s.diambil) })
-    }
 }
 
 /// Sumber dengan tautan ke halaman aslinya.
@@ -107,7 +101,7 @@ pub fn HalamanData(k: &'static Katalog, ind: usize, tingkat: Option<Tingkat>, ta
     view! { <div class="halaman">
         <header class="atas"><div class="sisi"><Merek/></div><Cari k/><div class="sisi kanan"><a class="lunak pil" href="#/katalog">"Katalog data"</a></div></header>
         <div class="judul-data">{tuj.map(|t| view! { <Tokoh t/> })}
-            <div class="teks"><h1>{ind.nama.as_str()}</h1><p>{ind.ket.as_str()}" Satuan: "{move || ind.set[set.get()].satuan.as_str()}"."</p></div>
+            <div class="teks"><h1>{ind.nama.as_str()}</h1><p>{ind.ket.as_str()}" Satuan: "{move || ind.set[set.get()].satuan.as_str()}"."{(!ind.catatan.is_empty()).then(|| view! { <details><summary>"Catatan"</summary><span>{ind.catatan.as_str()}</span></details> })}</p></div>
             <div role="group" aria-label="Tingkat wilayah" class="grup besar">{ada.into_iter().map(|t| tombol(
                 view! { {t.nama()}<span class="jumlah">{jumlah(t)}</span> }, t, move || kd.tingkat.get(), move |t| { kd.prov.set(None); kd.cari.set(String::new()); kd.tingkat.set(t) })).collect_view()}</div></div>
         {move || { let (p, d) = (ind.pilihan(kd.tingkat.get()), dims()); let wajib = !ind.set[set.get()].total; let s = set.get();
@@ -130,7 +124,7 @@ pub fn HalamanData(k: &'static Katalog, ind: usize, tingkat: Option<Tingkat>, ta
                     {move || (mode.get() != Tampilan::Peta).then(|| view! { <input type="search" class="cari-wilayah" aria-label="Cari wilayah" placeholder="Cari wilayah" prop:value=kd.cari on:input=move |e| kd.cari.set(event_target_value(&e))/> })}
                     {move || (kd.tingkat.get() == Tingkat::Kab).then(|| view! { <select aria-label="Provinsi" on:change=move |e| kd.prov.set(event_target_value(&e).parse().ok())>
                         <option value="">"Semua provinsi"</option>{k.tingkat(Tingkat::Prov).map(|p| view! { <option value=p.to_string() selected=move || kd.prov.get() == Some(p)>{k.nama(p)}</option> }).collect_view()}</select> })}
-                    <button type="button" class="hitam" on:click=move |_| tabel::unduh(kd)>"Unduh CSV"</button></div>
+                    <tabel::Unduh kd/></div>
                 {move || match mode.get() { Tampilan::Peta => view! { <peta::Peta kd/> }.into_any(), Tampilan::Grafik => view! { <grafik::Grafik kd/> }.into_any(), Tampilan::Tabel => view! { <tabel::Tabel kd/> }.into_any() }}
             </section> }.into_any() }}</main></div> }
 }
