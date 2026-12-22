@@ -1,0 +1,9 @@
+# yang ikut hanya kode dan data situs yang sudah jadi; data mentah dan database tetap di komputer
+/data/*
+!/data/geo/
+!/data/tujuan_web.json
+*.mp4
+__pycache__/
+.DS_Store
+.env
+.claude/
