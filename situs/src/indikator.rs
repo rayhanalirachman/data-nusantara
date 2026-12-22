@@ -1,4 +1,4 @@
-use crate::{data::*, grafik, peta, tabel, Cari, Merek, Tampilan, Tokoh};
+use crate::{data::*, grafik, peta, ringkas, tabel, Cari, Merek, Tampilan, Tokoh};
 use leptos::prelude::*;
 
 /// Data yang sedang tampil: satu pilihan data, dengan atau tanpa rincian.
@@ -32,7 +32,7 @@ pub fn Sumber(kd: Kd) -> impl IntoView {
 #[derive(Clone, Copy)]
 pub struct Kd {
     pub k: &'static Katalog, pub ind: &'static Indikator, pub tingkat: RwSignal<Tingkat>, pub pilihan: RwSignal<Option<usize>>, pub rinci: RwSignal<Option<usize>>,
-    pub kat: RwSignal<usize>, pub waktu: RwSignal<Option<usize>>, pub prov: RwSignal<Option<u16>>, pub cari: RwSignal<String>, pub mode: RwSignal<Tampilan>, pub isi: RwSignal<Option<Isi>>,
+    pub kat: RwSignal<usize>, pub waktu: RwSignal<Option<usize>>, pub awal: RwSignal<Option<usize>>, pub prov: RwSignal<Option<u16>>, pub cari: RwSignal<String>, pub mode: RwSignal<Tampilan>, pub isi: RwSignal<Option<Isi>>,
 }
 
 impl Kd {
@@ -45,7 +45,7 @@ impl Kd {
     pub fn cocok_cari(self, w: u16) -> bool { self.cari.with(|c| self.k.nama(w).to_lowercase().contains(&c.trim().to_lowercase())) }
 }
 
-fn tombol<T: Copy + PartialEq + Send + Sync + 'static>(nama: impl IntoView, nilai: T, s: impl Fn() -> T + Copy + Send + Sync + 'static, pilih: impl Fn(T) + 'static) -> impl IntoView {
+pub fn tombol<T: Copy + PartialEq + Send + Sync + 'static>(nama: impl IntoView, nilai: T, s: impl Fn() -> T + Copy + Send + Sync + 'static, pilih: impl Fn(T) + 'static) -> impl IntoView {
     view! { <button type="button" class="seg" aria-pressed=move || (s() == nilai).to_string() on:click=move |_| pilih(nilai)>{nama}</button> }
 }
 
@@ -56,8 +56,8 @@ pub fn HalamanData(k: &'static Katalog, ind: usize, tingkat: Option<Tingkat>, ta
     let ada = ind.tingkat();
     let awal = tingkat.filter(|t| ada.contains(t)).unwrap_or(if ada.contains(&Tingkat::Prov) { Tingkat::Prov } else { ada[0] });
     let kd = Kd {
-        k, ind, tingkat: RwSignal::new(awal), pilihan: RwSignal::new(None), rinci: RwSignal::new(None), kat: RwSignal::new(0), waktu: RwSignal::new(None), prov: RwSignal::new(None),
-        cari: RwSignal::new(String::new()), mode: RwSignal::new(tampilan.unwrap_or(Tampilan::Peta)), isi: RwSignal::new(None),
+        k, ind, tingkat: RwSignal::new(awal), pilihan: RwSignal::new(None), rinci: RwSignal::new(None), kat: RwSignal::new(0), waktu: RwSignal::new(None), awal: RwSignal::new(None), prov: RwSignal::new(None),
+        cari: RwSignal::new(String::new()), mode: RwSignal::new(tampilan.unwrap_or(Tampilan::Overview)), isi: RwSignal::new(None),
     };
     let galat = RwSignal::new(None::<String>);
     let set = Memo::new(move |_| { let p = ind.pilihan(kd.tingkat.get()); kd.pilihan.get().filter(|i| p.contains(i)).unwrap_or(p[0]) });
@@ -71,7 +71,7 @@ pub fn HalamanData(k: &'static Katalog, ind: usize, tingkat: Option<Tingkat>, ta
     Effect::new(move |lama: Option<(usize, Option<usize>)>| {
         let kini = kunci.get();
         if lama.is_some_and(|l| l != kini) { kd.kat.set(0); }
-        if lama.is_some_and(|l| l.0 != kini.0) { kd.waktu.set(None); }
+        if lama.is_some_and(|l| l.0 != kini.0) { kd.waktu.set(None); kd.awal.set(None); }
         galat.set(None);
         leptos::task::spawn_local(async move {
             let s = &ind.set[kini.0];
@@ -95,8 +95,8 @@ pub fn HalamanData(k: &'static Katalog, ind: usize, tingkat: Option<Tingkat>, ta
     let jumlah = |t| match t { Tingkat::Nas => "", Tingkat::Prov => " 38", Tingkat::Kab => " 514" };
     let satu_waktu = Memo::new(move |_| kd.isi.get().is_some_and(|i| { let (a, b) = i.rentang(kd.tingkat.get()); a == b }));
     let mode = Memo::new(move |_| match kd.mode.get() { Tampilan::Grafik if satu_waktu.get() => Tampilan::Peta, m => m });
-    let ikon = |m| match m { Tampilan::Peta => "M2 4l4.500-2 5 2L16 2v12l-4.500 2-5-2L2 16zM6.500 2v12M11.500 4v12", Tampilan::Grafik => "M2 2v14h14M5 11.500l3.500-4 3 2.500L16 4.500", Tampilan::Tabel => "M2 3h14v12H2zM2 7.500h14M7.500 7.500V15" };
-    let nama_mode = |m| match m { Tampilan::Peta => "Peta", Tampilan::Grafik => "Grafik", Tampilan::Tabel => "Tabel" };
+    let ikon = |m| match m { Tampilan::Overview => "M2 2h6v8H2zM11 2h5v4h-5zM11 9h5v7h-5zM2 13h6v3H2z", Tampilan::Peta => "M2 4l4.500-2 5 2L16 2v12l-4.500 2-5-2L2 16zM6.500 2v12M11.500 4v12", Tampilan::Grafik => "M2 2v14h14M5 11.500l3.500-4 3 2.500L16 4.500", Tampilan::Tabel => "M2 3h14v12H2zM2 7.500h14M7.500 7.500V15" };
+    let nama_mode = |m| match m { Tampilan::Overview => "Overview", Tampilan::Peta => "Peta", Tampilan::Grafik => "Grafik", Tampilan::Tabel => "Tabel" };
 
     view! { <div class="halaman">
         <header class="atas"><div class="sisi"><Merek/></div><Cari k/><div class="sisi kanan"><a class="lunak pil" href="#/katalog">"Katalog data"</a></div></header>
@@ -112,20 +112,21 @@ pub fn HalamanData(k: &'static Katalog, ind: usize, tingkat: Option<Tingkat>, ta
                     {(!wajib).then(|| tombol("Tanpa rincian", None, move || dim.get(), move |x| kd.rinci.set(x)))}
                     {d.iter().map(|(n, d)| tombol(if d.nama == "Rincian" { "Per jenis" } else { d.nama.as_str() }, Some(*n), move || dim.get(), move |x| kd.rinci.set(x))).collect_view()}</div></div> })}
                 {move || { let i = kd.isi.get()?; let d = i.d?; let lapis = i.kat?; let t = kd.tingkat.get();
-                    (mode.get() == Tampilan::Peta && t != Tingkat::Nas).then(|| view! { <label>"Warna peta"<select on:change=move |e| kd.kat.set(event_target_value(&e).parse().unwrap_or(0))>
+                    let peta = mode.get() == Tampilan::Peta; ((peta || mode.get() == Tampilan::Overview) && t != Tingkat::Nas).then(|| view! { <label>{if peta { "Warna peta" } else { "Yang dilihat" }}<select on:change=move |e| kd.kat.set(event_target_value(&e).parse().unwrap_or(0))>
                         {d.kat.iter().zip(lapis).enumerate().filter(|(_, (_, v))| v.keys().any(|w| Tingkat::dari(*w) == t)).map(|(n, ((_, nama), _))| view! {
-                            <option value=n.to_string() selected=move || kd.kat.get() == n>{if d.habis && i.total.is_some() { "Porsi " } else { "" }}{nama.as_str()}</option> }).collect_view()}</select></label> }) }}
+                            <option value=n.to_string() selected=move || kd.kat.get() == n>{if peta && d.habis && i.total.is_some() { "Porsi " } else { "" }}{nama.as_str()}</option> }).collect_view()}</select></label> }) }}
             </div> }) }}
         <main class="isi">{move || galat.get().map(|e| view! { <p class="galat" role="alert">{e}". Coba muat ulang halaman."</p> })}
             {move || if kd.tingkat.get() == Tingkat::Nas { view! { <section class="kartu"><grafik::Nasional kd/></section> }.into_any() } else { view! { <section class="kartu">
                 <div class="alat"><div role="group" aria-label="Tampilan" class="grup mode">{move || Tampilan::SEMUA.into_iter().filter(|m| *m != Tampilan::Grafik || !satu_waktu.get()).map(|m| tombol(
                         view! { <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d=ikon(m)/></svg>{nama_mode(m)} }, m, move || mode.get(), move |m| kd.mode.set(m))).collect_view()}</div>
                     <span class="lentur"></span>
-                    {move || (mode.get() != Tampilan::Peta).then(|| view! { <input type="search" class="cari-wilayah" aria-label="Cari wilayah" placeholder="Cari wilayah" prop:value=kd.cari on:input=move |e| kd.cari.set(event_target_value(&e))/> })}
+                    {move || (!matches!(mode.get(), Tampilan::Peta | Tampilan::Overview)).then(|| view! { <input type="search" class="cari-wilayah" aria-label="Cari wilayah" placeholder="Cari wilayah" prop:value=kd.cari on:input=move |e| kd.cari.set(event_target_value(&e))/> })}
+                    {move || (mode.get() == Tampilan::Overview).then(|| view! { <ringkas::Periode kd/> })}
                     {move || (kd.tingkat.get() == Tingkat::Kab).then(|| view! { <select aria-label="Provinsi" on:change=move |e| kd.prov.set(event_target_value(&e).parse().ok())>
                         <option value="">"Semua provinsi"</option>{k.tingkat(Tingkat::Prov).map(|p| view! { <option value=p.to_string() selected=move || kd.prov.get() == Some(p)>{k.nama(p)}</option> }).collect_view()}</select> })}
                     <tabel::Unduh kd/></div>
-                {move || match mode.get() { Tampilan::Peta => view! { <peta::Peta kd/> }.into_any(), Tampilan::Grafik => view! { <grafik::Grafik kd/> }.into_any(), Tampilan::Tabel => view! { <tabel::Tabel kd/> }.into_any() }}
+                {move || match mode.get() { Tampilan::Overview => view! { <ringkas::Ringkas kd/> }.into_any(), Tampilan::Peta => view! { <peta::Peta kd/> }.into_any(), Tampilan::Grafik => view! { <grafik::Grafik kd/> }.into_any(), Tampilan::Tabel => view! { <tabel::Tabel kd/> }.into_any() }}
             </section> }.into_any() }}</main></div> }
 }
 

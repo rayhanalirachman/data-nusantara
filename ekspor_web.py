@@ -9,7 +9,7 @@ Seri yang beda metode atau sumber tidak pernah disambung: masing-masing jadi pil
 import base64, json, os, re, shutil
 from collections import defaultdict
 import duckdb
-from keterangan_web import KET, CATATAN, SATUAN, LABEL
+from keterangan_web import KET, CATATAN, SATUAN, LABEL, ARAH, ACUAN
 from tokoh_web import gambar
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -276,6 +276,13 @@ def main():
     assert not kembar, "nama pilihan kembar: " + "\n".join(map(str, kembar))
     per_ind = {i: [s for s in a if s.get("urut")] for i, a in per_ind.items()}
 
+    for (i, tabel), nas in ACUAN.items():
+        (s,), o = [s for s in per_ind[i] if s["tabel"] == tabel], next(s for s in per_ind[i] if s["tabel"] == nas)
+        assert s["satuan"] == o["satuan"], (i, s["satuan"], o["satuan"])
+        v = dict(zip(o["waktu"], json.load(open(os.path.join(KELUAR, "s", o["id"] + ".json")))[0]["9999"]))
+        s["acuan"] = {"tabel": nas, "nilai": [v.get(w, v.get("Mar " + w)) for w in s["waktu"]]}  # tabel kemiskinan kab/kota: keadaan Maret
+    assert set(ARAH) <= set(per_ind), set(ARAH) - set(per_ind)
+
     ind = [(k, n) for k, n in db.execute("SELECT kode, nama FROM indikator").fetchall()] + [(k, v[0]) for k, v in BARU.items()]
     assert {k for k, _ in ind} == set(per_ind) == set(KET), (set(k for k, _ in ind) ^ set(per_ind), set(per_ind) ^ set(KET))
     letak = {k: n for n, (k, _) in enumerate(ind)}
@@ -294,7 +301,7 @@ def main():
         for x in ("muka", "d", "d2", "t"):
             del g[x]
     kat = {"wilayah": dict(db.execute("SELECT kode, nama FROM wilayah ORDER BY kode").fetchall()), "pecah": pecah, "tujuan": tuj,
-           "indikator": [{"kode": k, "nama": n, "ket": KET[k], "catatan": CATATAN.get(k, ""), "set": per_ind[k]} for k, n in ind]}
+           "indikator": [{"kode": k, "nama": n, "ket": KET[k], "catatan": CATATAN.get(k, ""), "arah": ARAH.get(k, 0), "set": per_ind[k]} for k, n in ind]}
     json.dump(kat, open(os.path.join(KELUAR, "katalog.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
     # peta: bentuk kab/kota (provinsi = gabungannya) dan bingkai tiap provinsi: daratan utama tiap kab/kota ditambah pulau yang cukup besar

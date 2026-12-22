@@ -194,3 +194,15 @@ CATATAN = {
     "pertumbuhan_ekonomi": "Dihitung dari PDB/PDRB harga konstan. Tahun pemekaran wilayah dikosongkan.",
     "porsi_industri": "Dihitung dari PDB/PDRB harga berlaku, jadi bisa berbeda dari tabel porsi terbitan BPS.",
 }
+
+# arah yang lebih baik: naik (1) atau turun (-1); yang tidak disebut netral, jadi situs tidak menilai baik atau buruk
+ARAH = {**dict.fromkeys("""pdrb_per_kapita pertumbuhan_ekonomi rumah_sertifikat asi_eksklusif ntp padi_hasil persalinan_nakes persalinan_faskes imunisasi_dasar imunisasi_campak jkn
+umur_harapan_hidup rata_lama_sekolah harapan_lama_sekolah apm aps apk_paud apk_pt ipg idg perempuan_parlemen air_minum sanitasi air_aman sanitasi_aman cuci_tangan listrik masak_bersih bauran_ebt
+upah_jam ipm pengeluaran_per_kapita hunian_layak luas_lantai iklh iklh_komponen sampah_terkelola ikps penyelesaian_kejahatan demokrasi akta_kelahiran akta_kelahiran_40 internet_rumah internet_penduduk""".split(), 1),
+        **dict.fromkeys("""persen_miskin jumlah_miskin kedalaman_miskin keparahan_miskin stunting wasting underweight overweight kurang_pangan rawan_pangan kematian_bayi kematian_balita prevalensi_tbc malaria
+hipertensi merokok unmet_need_kesehatan keluhan_kesehatan ikg bab_sembarangan pengangguran setengah_pengangguran pekerja_informal neet gini emisi_grk kehilangan_pohon risiko_kejahatan jumlah_kejahatan""".split(), -1)}
+
+# tabel kab/kota yang tidak memuat Indonesia -> tabel BPS dari survei dan ukuran yang sama yang memuatnya
+ACUAN = {("persen_miskin", "621"): "192", ("kedalaman_miskin", "622"): "503", ("keparahan_miskin", "623"): "504", ("kurang_pangan", "2269"): "1473", ("kematian_bayi", "2811"): "2810",
+         ("kematian_balita", "2800"): "2814", ("merokok", "2644"): "1435", ("tfr", "2802"): "2801", ("air_minum", "2830"): "845", ("sanitasi", "2748"): "847", ("hunian_layak", "2699"): "1241",
+         ("pdrb_per_kapita", "2193, 2790"): "288"}

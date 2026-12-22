@@ -4,6 +4,7 @@ mod grafik;
 mod indikator;
 mod katalog;
 mod peta;
+mod ringkas;
 mod sumber;
 mod tabel;
 
@@ -16,10 +17,10 @@ use wasm_bindgen::{prelude::*, JsCast};
 pub enum Rute { Depan, Sumber, Katalog(Option<usize>), Data(usize, Option<Tingkat>, Option<Tampilan>) }
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Tampilan { Peta, Grafik, Tabel }
+pub enum Tampilan { Overview, Peta, Grafik, Tabel }
 impl Tampilan {
-    pub const SEMUA: [Tampilan; 3] = [Tampilan::Peta, Tampilan::Grafik, Tampilan::Tabel];
-    pub fn kode(self) -> &'static str { ["peta", "grafik", "tabel"][self as usize] }
+    pub const SEMUA: [Tampilan; 4] = [Tampilan::Overview, Tampilan::Peta, Tampilan::Grafik, Tampilan::Tabel];
+    pub fn kode(self) -> &'static str { ["overview", "peta", "grafik", "tabel"][self as usize] }
 }
 
 fn baca_rute(k: &Katalog) -> Rute {

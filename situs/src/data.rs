@@ -25,9 +25,12 @@ pub struct Katalog { pub wilayah: BTreeMap<u16, String>, pub pecah: Vec<(u16, u1
 #[derive(Deserialize)]
 pub struct Tujuan { pub no: String, pub nama: String, pub tanya: String, pub w: String, pub muda: String, pub teks: String, pub gambar: String, pub isi: Vec<usize> }
 #[derive(Deserialize)]
-pub struct Indikator { pub kode: String, pub nama: String, pub ket: String, pub catatan: String, pub set: Vec<Seri> }
+pub struct Indikator { pub kode: String, pub nama: String, pub ket: String, pub catatan: String, pub arah: i8, pub set: Vec<Seri> }
 #[derive(Deserialize)]
-pub struct Seri { pub id: String, pub nama: String, pub satuan: String, pub dec: usize, pub sumber: String, pub tabel: String, pub tautan: Vec<(String, String)>, pub diambil: String, pub total: bool, pub waktu: Vec<String>, pub dim: Vec<Dim>, pub rentang: Rentang, pub urut: BTreeMap<Tingkat, usize> }
+pub struct Seri { pub id: String, pub nama: String, pub satuan: String, pub dec: usize, pub sumber: String, pub tabel: String, pub tautan: Vec<(String, String)>, pub diambil: String, pub total: bool, pub waktu: Vec<String>, pub dim: Vec<Dim>, pub rentang: Rentang, pub urut: BTreeMap<Tingkat, usize>, pub acuan: Option<Acuan> }
+/// Angka Indonesia dari tabel lain, untuk tabel kab/kota yang tidak memuatnya.
+#[derive(Deserialize)]
+pub struct Acuan { pub tabel: String, pub nilai: Vec<Option<f64>> }
 #[derive(Deserialize)]
 pub struct Dim { pub kode: String, pub nama: String, pub kat: Vec<(String, String)>, pub habis: bool, pub rentang: Rentang }
 #[derive(Deserialize)]
