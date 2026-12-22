@@ -53,6 +53,7 @@ input[type=range]{accent-color:#232122}
 .kosong{flex:1;padding:60px 0;text-align:center} .kosong p{margin-bottom:14px;font-size:19px}
 
 .judul-data{flex:none;display:flex;align-items:center;gap:18px;padding:14px 40px 16px} .judul-data>.tokoh{flex:none;height:74px} .judul-data .teks{flex:1;min-width:240px} .judul-data p{margin-top:3px;color:#5F5652}
+.judul-data details{display:inline-block;position:relative;margin-left:8px} summary{list-style:none;cursor:pointer;text-decoration:underline;text-underline-offset:3px} summary::-webkit-details-marker{display:none} summary:hover{color:#00794F} details span{position:absolute;z-index:8;top:28px;left:0;width:300px;padding:14px 18px;border-radius:18px;background:#fff;color:#232122;box-shadow:0 18px 50px rgba(80,50,35,.2)}
 .grup{flex:none;display:flex;gap:2px;padding:3px;border-radius:22px;background:#F0E4DD} .grup.besar{gap:4px;padding:5px;border-radius:30px}
 .seg{height:36px;padding:0 15px;border-radius:18px;background:transparent;font-size:15px;font-weight:500;white-space:nowrap} .grup.besar .seg{height:44px;padding:0 18px;border-radius:22px;font-size:16px} .seg .jumlah{font-weight:400}
 .seg:hover{box-shadow:inset 0 0 0 2px #232122} .seg[aria-pressed=true]{background:#232122;color:#fff}
@@ -105,5 +106,6 @@ footer{flex:none;height:52px;display:flex;align-items:center;justify-content:spa
 .kartu{padding:14px 16px 6px} .saringan{flex-direction:column;align-items:stretch} .saringan select{flex:1;width:0} .rincian{flex-wrap:wrap} .rincian .grup{flex-wrap:wrap} .angka-besar{font-size:40px;line-height:44px} .grup{overflow-x:auto;max-width:100%}
 .peta{flex:none;margin:0 -16px} .gambar,.gambar.zoom{position:static;display:block;width:calc(100% - 32px);height:210px;margin:0 16px} .gambar.zoom{height:320px} .rec{position:static;max-height:none;width:auto;margin:8px 16px} .legenda{flex-wrap:wrap} .geser-waktu{flex:1 1 100%}
 .kolom{flex-direction:column} .samping{width:100%;margin:0} .daftar{flex:none;height:230px} .kolom .kanan{flex:none} .grafik{min-height:420px;overflow-x:auto} .waktu-tabel{position:static;height:auto;padding-bottom:8px} .waktu-tabel select{flex:1;padding:0 26px 0 12px;background-position:right 9px center} .alat:not(.nasional) .lentur{display:none} .alat>select,.cari-wilayah{flex:1 1 40%} .grid{flex:none;height:490px} footer{height:auto;padding:8px 0;flex-wrap:wrap}}
+@media (max-width:899px){.judul-data p{position:relative} .judul-data details{position:static} details span{top:calc(100% + 6px);right:0;width:auto}}
 @media (max-width:899px){.t .per,.t td:first-child{position:static} .t .wil{left:0} .t .per{width:36px;font-size:0} .t th.wil{width:150px} .t small{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
